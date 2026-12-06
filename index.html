@@ -1,0 +1,855 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="森のはずれの小さな食堂で、エルフ・ゴブリン・ホビット、そしてドラゴンに料理をふるまうコックさんゲーム。 / A cozy fantasy cooking game: feed elves, goblins, hobbits — and a dragon.">
+<meta name="theme-color" content="#1d1611">
+<meta property="og:title" content="小さな食堂と火吹きのお客さま / The Little Diner &amp; the Fire-Breathing Guest">
+<meta property="og:description" content="仕入れ → 下ごしらえ → 調理 → 営業。ドラゴンにまずい料理を出すと…? / Gather → Prep → Cook → Serve. Don't anger the dragon.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231d1611'/%3E%3Cpath d='M20 14 Q26 4 32 14 Q38 4 44 14' fill='none' stroke='%23ffb34a' stroke-width='3' stroke-linecap='round'/%3E%3Crect x='12' y='26' width='40' height='24' rx='6' fill='%23c98d5a'/%3E%3Cellipse cx='32' cy='26' rx='22' ry='6' fill='%23f2a54a'/%3E%3Crect x='4' y='30' width='10' height='5' rx='2' fill='%23c98d5a'/%3E%3Crect x='50' y='30' width='10' height='5' rx='2' fill='%23c98d5a'/%3E%3C/svg%3E">
+<title>小さな食堂と火吹きのお客さま v0.2 / The Little Diner &amp; the Fire-Breathing Guest</title>
+<style>
+:root{--bg:#1d1611;--panel:#2b211a;--panel2:#362a20;--line:#4d3b2c;--ink:#f6ecdf;--sub:#bca88f;--acc:#f2a54a;--good:#86d28f;--bad:#e8705f}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;font-size:15px}
+#app{max-width:520px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column}
+header{padding:12px 14px 8px;background:linear-gradient(#33261c,#1d1611);position:sticky;top:0;z-index:5;border-bottom:1px solid var(--line)}
+.row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.gold{font-size:22px;font-weight:700;color:var(--acc)}
+.rank{font-size:12px;color:var(--sub)}
+.bar{height:10px;background:#120d0a;border-radius:6px;overflow:hidden;margin-top:6px;border:1px solid var(--line)}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,#d97a2b,#f3c15a);transition:width .2s}
+.btn{background:var(--acc);color:#2a1a0a;border:0;border-radius:10px;padding:10px 14px;font-weight:700;font-size:14px;font-family:inherit}
+.btn:disabled{opacity:.4}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btn.sm{padding:6px 8px;font-size:12px;white-space:nowrap}
+.btn.red{background:#c9483a;color:#fff}
+main{flex:1;padding:12px 14px 20px}
+nav{position:fixed;bottom:0;left:0;right:0;max-width:520px;margin:0 auto;display:flex;background:#251c15;border-top:1px solid var(--line);z-index:6;padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;background:none;border:0;color:var(--sub);padding:9px 0 8px;font-size:11px;font-family:inherit;position:relative}
+nav button b{display:block;font-size:20px;font-weight:400}
+nav button.on{color:var(--acc)}
+nav.many button{font-size:9.5px}
+nav.many button b{font-size:17px}
+.dot{position:absolute;top:6px;right:22%;width:8px;height:8px;border-radius:50%;background:var(--acc)}
+.dot.fire{background:#ff5a2a;box-shadow:0 0 6px #ff5a2a}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px}
+.card h3{margin:0 0 6px;font-size:14px;color:var(--acc)}
+.card.dragon{border-color:#c9483a;background:linear-gradient(#3a1c14,#2b211a);box-shadow:0 0 14px #ff5a2a33}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px}
+.item{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:8px 4px;text-align:center;font-size:12px;position:relative;font-family:inherit;color:var(--ink)}
+.item.sel{border-color:var(--acc);box-shadow:0 0 0 2px #f2a54a55}
+.item.rare{border-color:#f39bb0;animation:gl 1.6s ease-in-out infinite alternate}
+@keyframes gl{from{box-shadow:0 0 3px #f39bb0}to{box-shadow:0 0 14px #f39bb0}}
+.item small{display:block;color:var(--sub);margin-top:2px}
+.item .hv{position:absolute;top:3px;right:6px;color:#ff8fa8;font-size:13px}
+.muted{color:var(--sub);font-size:12px}
+.pill{display:inline-block;padding:2px 8px;border-radius:10px;font-size:11px;background:#120d0a;border:1px solid var(--line);margin:2px}
+.pill.ng{border-color:#a8473b;color:#ff9b8c}
+.pill.lk{border-color:#4f7a4f;color:#a8e3a8}
+.up{color:var(--good)}.dn{color:var(--bad)}
+.stars{color:#ffd35a;letter-spacing:1px}
+.stars s{color:#5a4a3a;text-decoration:none}
+.opts{display:flex;gap:6px;margin:6px 0}
+.opts button{flex:1}
+.opts.g3{display:grid;grid-template-columns:1fr 1fr 1fr}
+.oc{display:flex;gap:10px;align-items:flex-start}
+#stage{position:relative;width:260px;height:210px;margin:6px auto;touch-action:manipulation;user-select:none;-webkit-user-select:none;cursor:pointer}
+#scene{position:absolute;left:20px;top:10px}
+#fx{position:absolute;inset:0;pointer-events:none;overflow:visible}
+#toast{white-space:pre-line;position:fixed;top:78px;left:50%;transform:translateX(-50%);background:#000c;color:#fff;padding:9px 14px;border-radius:20px;font-size:13px;z-index:40;opacity:0;pointer-events:none;transition:opacity .25s;max-width:90%;text-align:center}
+#toast.on{opacity:1}
+#ov{position:fixed;inset:0;background:#000b;display:none;align-items:center;justify-content:center;z-index:30;padding:16px;overflow:hidden}
+#ov.on{display:flex}
+.modal{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:18px;width:100%;max-width:420px;text-align:center;position:relative;max-height:90vh;overflow:auto}
+.track{position:relative;height:34px;background:#120d0a;border-radius:10px;border:1px solid var(--line);margin:14px 0;overflow:hidden}
+.zone{position:absolute;top:0;bottom:0;background:#86d28f66;border-left:2px solid var(--good);border-right:2px solid var(--good)}
+.mk{position:absolute;top:0;bottom:0;width:6px;margin-left:-3px;background:#fff;border-radius:3px;box-shadow:0 0 8px #fff}
+.flames{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 115%,#ffb020ee,#ff5a00aa 30%,#c0200055 55%,transparent 75%);animation:flick .16s infinite alternate;transform-origin:50% 100%}
+@keyframes flick{from{opacity:.75;transform:scaleY(1)}to{opacity:1;transform:scaleY(1.08)}}
+.shake{animation:shk .5s}
+@keyframes shk{0%,100%{transform:translate(0,0)}20%{transform:translate(-8px,3px)}40%{transform:translate(7px,-3px)}60%{transform:translate(-5px,2px)}80%{transform:translate(4px,-1px)}}
+.react{font-size:54px;line-height:1.1;animation:pop .5s cubic-bezier(.2,1.6,.4,1) both}
+@keyframes pop{0%{transform:scale(0)}100%{transform:scale(1)}}
+footer{padding:14px 14px 90px;text-align:center;font-size:11px;color:var(--sub)}
+</style>
+</head>
+<body>
+<noscript>このゲームはJavaScriptが必要です。 / This game requires JavaScript.</noscript>
+<div id="app">
+  <header>
+    <div class="row">
+      <div><div class="gold" id="hGold"></div><div class="rank" id="hRank"></div></div>
+      <div style="text-align:right"><div class="rank" id="hDay"></div>
+        <div style="display:flex;gap:6px;justify-content:flex-end;margin-top:2px"><button class="btn sm ghost" id="hSnd" onclick="toggleSnd()"></button><button class="btn sm ghost" id="hSleep" onclick="askSleep()"></button></div></div>
+    </div>
+    <div class="row" style="margin-top:6px"><span class="muted" id="hEnL"></span><span class="muted" id="hEn"></span></div>
+    <div class="bar"><i id="hBar"></i></div>
+  </header>
+  <main id="main"></main>
+  <footer id="foot"></footer>
+</div>
+<nav id="nav"></nav>
+<div id="toast"></div>
+<div id="ov"></div>
+
+<script>
+/* ---------- Language ---------- */
+const LKEY='filwen-little-diner-lang',SKEY='filwen-little-diner-save',VER='v0.2';
+const LANG=(function(){try{const v=localStorage.getItem(LKEY);if(v==='ja'||v==='en')return v}catch(e){}return /^ja/i.test(navigator.language||'')?'ja':'en'})();
+document.documentElement.lang=LANG;
+const JA=LANG==='ja';
+const t=(j,e)=>JA?j:e;
+const Q=s=>JA?'「'+s+'」':'\u201c'+s+'\u201d';
+const f=(s,...a)=>s.replace(/\{(\d+)\}/g,(m,n)=>a[n]!==undefined?a[n]:'');
+const TITLE=t('小さな食堂と火吹きのお客さま','The Little Diner & the Fire-Breathing Guest');
+document.title=TITLE+' '+VER;
+
+/* ---------- Data ---------- */
+const INGS=[
+ {n:t('きのこ','Mushroom'),v:8},
+ {n:t('薬草','Herbs'),v:6},
+ {n:t('森のベリー','Wild Berries'),v:8},
+ {n:t('ハチミツ','Honey'),v:12},
+ {n:t('根菜','Root Veg'),v:6},
+ {n:t('小麦粉','Flour'),v:6},
+ {n:t('卵','Egg'),v:8},
+ {n:t('チーズ','Cheese'),v:15},
+ {n:t('川魚','River Fish'),v:18},
+ {n:t('猪肉','Boar Meat'),v:30},
+ {n:t('月光牛','Moonbeef'),v:150,rare:1,d:t('月の牧場で育つ、とろける最高級の肉','Melt-in-your-mouth beef raised on the Moon Meadow')},
+ {n:t('黄金トリュフ','Golden Truffle'),v:120,rare:1,d:t('宮廷料理の前菜に欠かせない、金色のきのこ','A golden fungus no royal appetizer is complete without')},
+ {n:t('妖精の蜜','Fairy Nectar'),v:110,rare:1,d:t('妖精たちが花から集めた、ほのかに光る蜜','Faintly glowing nectar gathered from flowers by fairies')},
+ {n:t('不死鳥の卵','Phoenix Egg'),v:160,rare:1,d:t('触るとほんのり温かい、伝説の鳥の卵','A legendary egg, always faintly warm to the touch')}
+];
+const LOCS=[
+ {k:'forest',n:t('森','Forest'),hp:5,cost:0,items:[[0,30],[1,30],[2,25],[3,15]],fx:['#4f9b43','#7cc46a','#2f6b2a','#8e4fc2']},
+ {k:'field',n:t('畑','Field'),hp:5,cost:0,items:[[4,30],[5,28],[6,27],[7,15]],fx:['#8a5a34','#6b4426','#b5874f','#7cc46a']},
+ {k:'river',n:t('川','River'),hp:7,cost:200,items:[[8,45],[1,25],[4,20],[2,10]],fx:['#7fc4ea','#bfe6ff','#ffffff','#4d8fbf']},
+ {k:'hunt',n:t('狩り場','Hunting Ground'),hp:9,cost:600,items:[[9,42],[0,25],[3,18],[1,15]],fx:['#3f5a2f','#6b4426','#8a6a3a','#2a3d22']},
+ {k:'moon',n:t('月の牧場','Moon Meadow'),hp:14,cost:2500,items:[[10,22],[7,30],[3,25],[2,23]],fx:['#c8d8ff','#fff6c8','#8ab4ff','#f39bb0']}
+];
+const TAG={veg:t('野菜','Veggie'),sweet:t('甘い','Sweet'),grain:t('パン・粉もの','Bready'),rich:t('濃い味','Rich'),fish:t('魚','Fish'),meat:t('肉','Meat'),big:t('山盛り','Hearty'),luxe:t('超高級','Luxury'),mak:t('まかない','Staff meal')};
+const RECIPES=[
+ {n:t('きのこスープ','Mushroom Soup'),ing:[0,4],tags:['veg'],m:2},
+ {n:t('薬草とベリーのサラダ','Herb & Berry Salad'),ing:[1,2],tags:['veg','sweet'],m:2},
+ {n:t('焼きたてパン','Fresh-Baked Bread'),ing:[5,6],tags:['grain'],m:2.1},
+ {n:t('ハチミツパンケーキ','Honey Pancakes'),ing:[3,5],tags:['sweet','grain'],m:2},
+ {n:t('まるごとベリーパイ','Whole Berry Pie'),ing:[2,5],tags:['sweet','big'],m:2.2},
+ {n:t('チーズオムレツ','Cheese Omelette'),ing:[6,7],tags:['rich'],m:2},
+ {n:t('川魚の塩焼き','Salt-Grilled River Fish'),ing:[1,8],tags:['fish'],m:2},
+ {n:t('骨付き肉のロースト','Bone-In Roast'),ing:[1,9],tags:['meat','big'],m:2},
+ {n:t('ごった煮シチュー','Everything Stew'),ing:[0,4,9],tags:['meat','big','rich'],m:2.2},
+ {n:t('竜の満月ステーキ','Full-Moon Dragon Steak'),ing:[1,3,10],tags:['meat','luxe'],m:2.5},
+ {n:t('謎のまかない','Mystery Staff Meal'),ing:null,tags:['mak'],m:0},
+ {n:t('黄金トリュフのポタージュ','Golden Truffle Potage'),ing:[0,4,11],tags:['veg','luxe'],m:2.5},
+ {n:t('妖精の蜜のベリータルト','Fairy Nectar Berry Tart'),ing:[2,5,12],tags:['sweet','luxe'],m:2.5},
+ {n:t('不死鳥のスフレ','Phoenix Soufflé'),ing:[5,7,13],tags:['grain','rich','luxe'],m:2.5}
+];
+const MAK=10;
+const RKEY={};RECIPES.forEach((r,i)=>{if(r.ing)RKEY[r.ing.slice().sort((a,b)=>a-b).join(',')]=i});
+const RACES={
+ elf:{n:t('エルフ','Elf'),like:{veg:2,sweet:1,fish:1,luxe:1},ng:['meat','mak'],qw:1.5,pay:1.3,reqs:['veg','veg','sweet','fish'],
+   note:t('野菜と繊細な味が好き。肉と得体の知れないものはNG。出来栄えにうるさい','Loves veggies and delicate flavors. No meat, nothing mysterious. Picky about quality')},
+ goblin:{n:t('ゴブリン','Goblin'),like:{big:2,rich:2,meat:2,mak:1,veg:-1},ng:[],qw:.3,pay:.85,reqs:['big','rich','meat'],
+   note:t('量と濃い味が命。上品な野菜料理はがっかり。出来栄えはあまり気にしない','All about portions and strong flavors. Dainty veggies disappoint. Not fussy about quality')},
+ hobbit:{n:t('ホビット','Hobbit'),like:{sweet:2,grain:2,rich:1,luxe:1},ng:[],qw:.8,pay:1,reqs:['sweet','grain','rich'],
+   note:t('甘いものとパンが大好き。1日に何度もやって来る','Adores sweets and bread. Drops by several times a day')},
+ dragon:{n:t('ドラゴン','Dragon'),like:{},ng:[],qw:0,pay:3,reqs:[],
+   note:t('超高級な肉だけを認める。機嫌が悪いほど要求が厳しい。まずい料理には…炎','Accepts only the finest meat. Stricter when grumpy. Serve something poor and… fire')}
+};
+const REQTXT={
+ veg:t('森の恵みを感じる、野菜の料理を','Something with the forest’s veggies, please'),
+ sweet:t('甘いものが食べたいな','I’m craving something sweet'),
+ fish:t('今日はお魚の気分','I’m in the mood for fish'),
+ big:t('とにかく山盛りで!','Make it a BIG plate!'),
+ rich:t('濃い味のやつ!','Something with real flavor!'),
+ meat:t('肉!肉をくれ!','Meat! Give me meat!'),
+ grain:t('パンかケーキみたいなのを','Something bready, like bread or cake')
+};
+const HOBLAB=[t('朝ごはん','Breakfast'),t('第二の朝ごはん','Second Breakfast'),t('おやつ','Elevenses'),t('お昼ごはん','Luncheon'),t('午後のお茶','Afternoon Tea')];
+const MOODTXT={1:t('😊 上機嫌','😊 In a good mood'),0:t('😐 ふつう','😐 Normal'),'-1':t('😠 機嫌が悪そう…','😠 Seems grumpy…')};
+const DRMOOD={1:t('鼻歌まじりで、しっぽを揺らしている','Humming, tail swaying happily'),0:t('じっと厨房を見つめている','Staring silently at the kitchen'),'-1':t('鱗が逆立ち、鼻から煙が出ている…!','Scales bristling, smoke from the nostrils…!')};
+const RANKS=[[0,t('見習いコック','Apprentice Cook')],[400,t('町のコック','Town Cook')],[2500,t('評判の料理人','Renowned Cook')],[8000,t('名シェフ','Master Chef')],[25000,t('伝説のシェフ','Legendary Chef')]];
+const UPS=[
+ ['basket','🧺',t('かご','Basket'),t('採集の効率アップ','Gather faster'),10],
+ ['stove','🔥',t('かまど','Stove'),t('火加減の緑の帯が広がる','Wider green band when prepping'),10],
+ ['table','🍽',t('調理台','Kitchen Table'),t('料理の価値 +10%/Lv','Dish value +10% per Lv'),10],
+ ['bag','🎒',t('体力','Stamina'),t('最大体力 +5/Lv','Max energy +5 per Lv'),10],
+ ['sign','🪧',t('看板','Signboard'),t('お客さんが増え、支払い +5%/Lv','More customers, +5% pay per Lv'),10],
+ ['fire','🧯',t('火の備え','Fireproofing'),t('炎の修理費が減る。Lv3で休業1日、Lv5で休業なし','Cheaper fire repairs. Lv3: 1 closed day, Lv5: none'),5]
+];
+const UPC=[100,250,600,1300,2700,5200,9500,17000,30000];
+const UPK=[0,5,15,40,90];
+
+/* ---------- State ---------- */
+const S0=()=>({gold:50,day:1,energy:30,lv:{basket:1,stove:1,table:1,bag:1,sign:1,fire:1},loc:0,maxLoc:1,node:null,raw:[],prep:[],dish:[],cust:[],rep:{elf:.5,goblin:.5,hobbit:.5,dragon:0},sold:0,served:0,book:{},closed:0,closedToday:false,dragonNext:6,fires:0,dragonFed:0,snd:true,tab:'gather',uid:1,intro:false,kingTease:false,started:false,royal:0,royalNew:false,mkt:null,mktWon:0,ending:false,banquetQ:0});
+let S=null;
+try{S=JSON.parse(localStorage.getItem(SKEY))}catch(e){}
+if(!S||typeof S.gold!=='number')S=S0();
+else{const d=S0();for(const k in d)if(S[k]===undefined)S[k]=d[k];for(const k in d.lv)if(S.lv[k]===undefined)S.lv[k]=1;for(const k in d.rep)if(S.rep[k]===undefined)S.rep[k]=d.rep[k];if(S.kingTease&&!S.royal){S.royal=1;S.royalNew=true}}
+function save(){try{localStorage.setItem(SKEY,JSON.stringify(S))}catch(e){}}
+let cook={sel:[]};
+
+/* ---------- Formulas ---------- */
+const maxE=()=>30+5*(S.lv.bag-1);
+const gPow=()=>1+.5*(S.lv.basket-1);
+const prepHalf=()=>8+2.5*S.lv.stove;
+const tMul=()=>1+.1*(S.lv.table-1);
+const signMul=()=>1+.05*(S.lv.sign-1);
+const fireDays=()=>Math.max(0,2-Math.floor((S.lv.fire-1)/2));
+const repairCost=()=>Math.round((120+S.day*8)*(1-.15*(S.lv.fire-1))/5)*5;
+const qMult=q=>.5+1.5*q/100;
+const grade=q=>q>=90?t('絶品','Exquisite'):q>=70?t('上手','Tasty'):q>=40?t('ふつう','Fine'):t('焦げ気味','A bit burnt');
+const rankIdx=()=>{let k=0;RANKS.forEach((r,i)=>{if(S.sold>=r[0])k=i});return k};
+const upkeep=()=>UPK[rankIdx()];
+function dishValue(ri,ids,q){if(ri===MAK)return 4;const sum=ids.reduce((a,i)=>a+INGS[i].v,0);return Math.round(sum*RECIPES[ri].m*qMult(q)*tMul())}
+const stars=v=>{const n=Math.round(v*2)/2;let s='';for(let i=1;i<=5;i++)s+=n>=i?'★':n>=i-.5?'<span style="opacity:.5">★</span>':'<s>★</s>';return `<span class="stars">${s}</span>`};
+
+/* ---------- Sound ---------- */
+let AC=null;
+function ac(){if(!S.snd)return null;try{if(!AC)AC=new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();return AC}catch(e){return null}}
+function tone(fr,d,type='sine',vol=.15,t0=0,slide=0){const a=ac();if(!a)return;try{const tt=a.currentTime+t0;const o=a.createOscillator(),g=a.createGain();o.type=type;o.frequency.setValueAtTime(fr,tt);if(slide)o.frequency.exponentialRampToValueAtTime(Math.max(30,fr+slide),tt+d);g.gain.setValueAtTime(vol,tt);g.gain.exponentialRampToValueAtTime(.001,tt+d);o.connect(g);g.connect(a.destination);o.start(tt);o.stop(tt+d+.02)}catch(e){}}
+function noise(d,vol=.2,fr=1800,t0=0){const a=ac();if(!a)return;try{const n=Math.floor(a.sampleRate*d);const b=a.createBuffer(1,n,a.sampleRate);const c=b.getChannelData(0);for(let i=0;i<n;i++)c[i]=(Math.random()*2-1)*(1-i/n);const s=a.createBufferSource();s.buffer=b;const fl=a.createBiquadFilter();fl.type='bandpass';fl.frequency.value=fr;const g=a.createGain();g.gain.value=vol;s.connect(fl);fl.connect(g);g.connect(a.destination);s.start(a.currentTime+t0)}catch(e){}}
+const PENT=[0,2,4,7,9];
+const nf=i=>523.25*Math.pow(2,(PENT[i%5]+12*Math.floor(i/5))/12);
+const SFX={
+ rustle(){noise(.12,.35,3200+Math.random()*1500);tone(700+Math.random()*200,.05,'triangle',.05)},
+ found(){for(let i=0;i<3;i++)tone(nf(i+2),.18,'triangle',.15,i*.07)},
+ rare(){for(let i=0;i<8;i++)tone(nf(i+2),.5,'triangle',.14,i*.085);tone(nf(10),1,'sine',.15,.7);noise(.8,.1,6500,.15)},
+ stop(sc){if(sc>=70)tone(nf(4+Math.min(4,Math.floor((sc-70)/8))),.22,'sine',.2);else tone(170,.16,'sawtooth',.1,0,-50)},
+ done(q){const n=q>=90?5:q>=70?3:1;for(let i=0;i<n;i++)tone(nf(i+3),.25,'triangle',.16,i*.09)},
+ sizzle(){noise(.5,.25,4200);tone(330,.1,'triangle',.15,.1);tone(494,.1,'triangle',.15,.2);tone(659,.25,'triangle',.15,.3)},
+ coin(){tone(988,.08,'square',.09);tone(1319,.28,'square',.09,.07)},
+ yum(){tone(nf(5),.12,'sine',.18);tone(nf(7),.12,'sine',.18,.1);tone(nf(9),.3,'sine',.18,.2)},
+ sad(){tone(330,.25,'triangle',.14,0,-80);tone(247,.4,'triangle',.12,.22,-60)},
+ err(){tone(150,.22,'sawtooth',.12,0,-50)},
+ buy(){for(let i=0;i<3;i++)tone(nf(i+2),.16,'triangle',.15,i*.07)},
+ fanfare(){for(let i=0;i<9;i++)tone(nf(i+2),.6,'triangle',.15,i*.15);tone(nf(0),2,'sine',.12);tone(nf(4),2,'sine',.1)},
+ roar(){tone(90,1.2,'sawtooth',.25,0,-40);tone(140,1,'sawtooth',.15,.05,-60);noise(1.8,.5,500);noise(1.4,.3,1400,.3)},
+ bid(i){tone(nf((i%6)+3),.12,'square',.07)},
+ hammer(){noise(.14,.5,900);tone(110,.2,'sine',.3,0,-60);tone(988,.1,'square',.08,.12);tone(1319,.3,'square',.08,.2)},
+ morning(){tone(nf(0),.3,'sine',.12);tone(nf(2),.3,'sine',.12,.14);tone(nf(4),.5,'sine',.12,.28)}
+};
+function toggleSnd(){S.snd=!S.snd;header();save();if(S.snd)SFX.buy()}
+
+/* ---------- Particles ---------- */
+function burst(box,x,y,colors,n,o={}){
+  if(!box)return;
+  for(let i=0;i<n;i++){
+    const d=document.createElement('div');const s=(o.size||6)*(0.6+Math.random()*0.9);
+    d.style.cssText=`position:absolute;left:${x}px;top:${y}px;width:${s}px;height:${s}px;background:${colors[i%colors.length]};pointer-events:none;border-radius:${o.round?'50%':'0'};clip-path:${o.star?'polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%)':o.round?'none':'ellipse(50% 30% at 50% 50%)'}`;
+    box.appendChild(d);
+    const a=(o.dir!==undefined?o.dir:-Math.PI/2)+(Math.random()-.5)*(o.spread||Math.PI*1.2);
+    const v=(o.v||80)*(0.5+Math.random());
+    const dx=Math.cos(a)*v,dy=Math.sin(a)*v,g=o.g===undefined?90:o.g,r=(Math.random()-.5)*540;
+    const dur=(o.dur||650)*(0.8+Math.random()*0.5);
+    const an=d.animate([{transform:'translate(0,0) rotate(0) scale(1)',opacity:1},{transform:`translate(${dx*.6}px,${dy*.6}px) rotate(${r*.5}deg) scale(1)`,opacity:1,offset:.45},{transform:`translate(${dx}px,${dy+g}px) rotate(${r}deg) scale(.4)`,opacity:0}],{duration:dur,easing:'ease-out'});
+    an.onfinish=()=>d.remove();
+  }
+}
+
+/* ---------- SVG: ingredients ---------- */
+function ingSvg(i,s=40){
+  const w=c=>`<svg width="${s}" height="${s}" viewBox="0 0 40 40">${c}</svg>`;
+  switch(i){
+   case 0:return w(`<rect x="16" y="20" width="8" height="13" rx="3" fill="#efe3cc"/><path d="M5 22 Q20 2 35 22 Z" fill="#b5653a" stroke="#7a3f22" stroke-width="1.5"/><circle cx="14" cy="15" r="2" fill="#f4d9b8"/><circle cx="24" cy="12" r="2.5" fill="#f4d9b8"/><circle cx="28" cy="18" r="1.6" fill="#f4d9b8"/>`);
+   case 1:return w(`<path d="M20 36 L20 14" stroke="#3f7a35" stroke-width="2"/><ellipse cx="13" cy="20" rx="8" ry="4" transform="rotate(-30 13 20)" fill="#5cae55"/><ellipse cx="27" cy="16" rx="8" ry="4" transform="rotate(30 27 16)" fill="#6fc266"/><ellipse cx="20" cy="9" rx="4" ry="7" fill="#7cd472"/><ellipse cx="14" cy="29" rx="7" ry="3.5" transform="rotate(-20 14 29)" fill="#4f9b43"/>`);
+   case 2:return w(`<path d="M20 6 Q24 12 22 16" stroke="#3f7a35" stroke-width="2" fill="none"/><ellipse cx="27" cy="9" rx="6" ry="3" fill="#5cae55"/><circle cx="14" cy="22" r="7" fill="#8e4fc2"/><circle cx="26" cy="22" r="7" fill="#7a3fb0"/><circle cx="20" cy="31" r="7" fill="#9b5fd0"/><circle cx="12" cy="20" r="2" fill="#fff8"/><circle cx="24" cy="20" r="2" fill="#fff8"/><circle cx="18" cy="29" r="2" fill="#fff8"/>`);
+   case 3:return w(`<rect x="9" y="12" width="22" height="24" rx="6" fill="#f0b33a" stroke="#b87c1a" stroke-width="1.5"/><rect x="11" y="7" width="18" height="6" rx="2" fill="#c98d5a"/><path d="M9 18 Q14 24 18 18 Q22 25 26 18 Q29 23 31 18" fill="#ffd27a"/><rect x="14" y="24" width="12" height="7" rx="2" fill="#fff4"/>`);
+   case 4:return w(`<path d="M12 12 L28 12 L20 37 Z" fill="#e8843a" stroke="#b05a1f" stroke-width="1.5" stroke-linejoin="round"/><path d="M15 18 L19 18 M17 25 L21 25" stroke="#b05a1f" stroke-width="1.2"/><path d="M20 12 Q14 3 11 5 M20 12 Q20 2 22 3 M20 12 Q27 4 30 6" stroke="#5cae55" stroke-width="3" fill="none" stroke-linecap="round"/>`);
+   case 5:return w(`<path d="M8 36 Q6 18 12 13 L28 13 Q34 18 32 36 Z" fill="#e9dcc0" stroke="#a8946c" stroke-width="1.5"/><path d="M12 13 Q20 6 28 13" fill="#d8c8a6" stroke="#a8946c" stroke-width="1.5"/><path d="M14 9 L26 9" stroke="#8a6a3a" stroke-width="2"/><text x="20" y="30" font-size="9" text-anchor="middle" fill="#a8946c" font-weight="700">FLOUR</text>`);
+   case 6:return w(`<ellipse cx="20" cy="22" rx="11" ry="14" fill="#f5efe2" stroke="#c9bca2" stroke-width="1.5"/><ellipse cx="16" cy="15" rx="3" ry="5" fill="#fff" opacity=".8"/>`);
+   case 7:return w(`<path d="M4 30 L36 30 L36 20 L4 12 Z" fill="#f3cf4e" stroke="#c49a1f" stroke-width="1.5" stroke-linejoin="round"/><path d="M4 12 L36 20" stroke="#ffe48a" stroke-width="2"/><circle cx="12" cy="23" r="2.5" fill="#d8ad2a"/><circle cx="24" cy="25" r="2" fill="#d8ad2a"/><circle cx="30" cy="23" r="1.6" fill="#d8ad2a"/>`);
+   case 8:return w(`<path d="M6 20 Q16 8 30 20 Q16 32 6 20 Z" fill="#8fb4d6" stroke="#5a7fa3" stroke-width="1.5"/><path d="M30 20 L38 12 L37 28 Z" fill="#7aa0c6" stroke="#5a7fa3" stroke-width="1.5" stroke-linejoin="round"/><circle cx="12" cy="18" r="1.8" fill="#123"/><path d="M14 22 Q20 25 26 21" stroke="#c9dcef" stroke-width="1.5" fill="none"/>`);
+   case 9:return w(`<rect x="25" y="5" width="5" height="14" rx="2" transform="rotate(35 27 12)" fill="#f2eee4"/><circle cx="33" cy="6" r="3" fill="#f2eee4"/><circle cx="35" cy="10" r="3" fill="#f2eee4"/><ellipse cx="17" cy="25" rx="13" ry="10" fill="#b9474a" stroke="#7a2a2c" stroke-width="1.5"/><path d="M9 22 Q17 18 25 24 M11 29 Q17 26 23 30" stroke="#e8a0a0" stroke-width="2" fill="none"/>`);
+   case 10:return w(`<circle cx="20" cy="21" r="17" fill="#f39bb055"/><path d="M5 24 Q6 11 20 10 Q34 10 35 22 Q34 33 20 33 Q6 33 5 24 Z" fill="#f39bb0" stroke="#c05a78" stroke-width="1.5"/><path d="M10 20 Q15 16 19 21 Q23 25 29 19 M12 27 Q18 24 22 28" stroke="#fff3f6" stroke-width="2" fill="none"/><path d="M30 6 L31.5 9.5 L35 10 L32 12.5 L33 16 L30 14 L27 16 L28 12.5 L25 10 L28.5 9.5 Z" fill="#fff6c8"/>`);
+   case 11:return w(`<circle cx="20" cy="22" r="16" fill="#ffd35a33"/><path d="M8 24 Q6 12 16 10 Q22 6 28 11 Q35 14 33 24 Q32 33 21 33 Q10 33 8 24 Z" fill="#c9952e" stroke="#8a6014" stroke-width="1.5"/><circle cx="14" cy="18" r="2" fill="#e8b84a"/><circle cx="22" cy="15" r="2.2" fill="#e8b84a"/><circle cx="27" cy="22" r="1.8" fill="#e8b84a"/><circle cx="18" cy="26" r="2" fill="#a87a1e"/><circle cx="25" cy="28" r="1.6" fill="#a87a1e"/><path d="M31 5 L32.2 8 L35 8.4 L32.8 10.3 L33.5 13 L31 11.6 L28.5 13 L29.2 10.3 L27 8.4 L29.8 8 Z" fill="#fff6c8"/>`);
+   case 12:return w(`<circle cx="20" cy="24" r="15" fill="#7affc833"/><ellipse cx="9" cy="16" rx="7" ry="4" transform="rotate(-30 9 16)" fill="#e6f8ff" opacity=".85" stroke="#9ad"/><ellipse cx="31" cy="16" rx="7" ry="4" transform="rotate(30 31 16)" fill="#e6f8ff" opacity=".85" stroke="#9ad"/><rect x="16" y="6" width="8" height="6" rx="1.5" fill="#c98d5a"/><path d="M15 12 L25 12 L28 22 Q30 35 20 35 Q10 35 12 22 Z" fill="#e8f4ff" stroke="#9ab" stroke-width="1.2"/><path d="M12.6 22 Q20 19 27.4 22 Q29 34 20 34 Q11 34 12.6 22 Z" fill="#ff9ad5"/><path d="M14 27 Q20 24 26 27" stroke="#7affc8" stroke-width="2" fill="none"/><circle cx="17" cy="25" r="1.4" fill="#fff"/>`);
+   case 13:return w(`<circle cx="20" cy="22" r="17" fill="#ff8a3a33"/><path d="M20 4 Q23 10 21 14 M13 8 Q15 13 14 16 M27 8 Q25 13 26 16" stroke="#ffb020" stroke-width="2" fill="none" stroke-linecap="round"/><ellipse cx="20" cy="24" rx="11" ry="13" fill="#e8582a" stroke="#a8301a" stroke-width="1.5"/><path d="M12 26 Q16 20 20 26 Q24 32 28 24" stroke="#ffd35a" stroke-width="2.2" fill="none"/><path d="M13 31 Q20 28 27 31" stroke="#ffb020" stroke-width="1.6" fill="none"/><ellipse cx="16" cy="18" rx="3" ry="4.5" fill="#fff" opacity=".45"/>`);
+  }
+  return w('');
+}
+
+/* ---------- SVG: dishes ---------- */
+const PLATE=`<ellipse cx="24" cy="35" rx="21" ry="7.5" fill="#d9d2c6"/><ellipse cx="24" cy="34" rx="21" ry="7" fill="#efe9df" stroke="#b8b0a4"/><ellipse cx="24" cy="34" rx="14" ry="4.5" fill="#f8f4ee"/>`;
+const bowl=c=>`<path d="M5 26 Q8 44 24 44 Q40 44 43 26 Z" fill="#c98d5a" stroke="#8a5a34" stroke-width="1.5"/><path d="M9 34 Q24 40 39 34" stroke="#e0a978" stroke-width="2" fill="none"/><ellipse cx="24" cy="26" rx="19" ry="5.5" fill="${c}" stroke="#8a5a34" stroke-width="1.5"/>`;
+const steam=(x=24,y=14)=>`<path d="M${x-6} ${y} q-3 -4 0 -8 q3 -4 0 -8 M${x} ${y-1} q-3 -4 0 -8 q3 -4 0 -8 M${x+6} ${y} q-3 -4 0 -8 q3 -4 0 -8" stroke="#ffffff88" stroke-width="1.6" fill="none" stroke-linecap="round"/>`;
+function dishSvg(ri,s=48){
+  let c='';
+  switch(ri){
+   case 0:c=bowl('#b07a46')+`<ellipse cx="17" cy="25" rx="3.5" ry="1.8" fill="#e8c9a0"/><ellipse cx="27" cy="27" rx="3" ry="1.6" fill="#e8c9a0"/><circle cx="31" cy="24" r="1.6" fill="#e8843a"/><circle cx="21" cy="28" r="1.4" fill="#5cae55"/>`+steam(24,18);break;
+   case 1:c=bowl('#6dbb5c')+`<ellipse cx="16" cy="23" rx="6" ry="3" fill="#4f9b43"/><ellipse cx="30" cy="22" rx="6" ry="3" fill="#7cd472"/><ellipse cx="23" cy="20" rx="5" ry="3" fill="#5cae55"/><circle cx="19" cy="26" r="2.2" fill="#8e4fc2"/><circle cx="28" cy="26" r="2.2" fill="#7a3fb0"/><circle cx="24" cy="23" r="2" fill="#9b5fd0"/>`;break;
+   case 2:c=PLATE+`<path d="M9 33 Q9 18 24 18 Q39 18 39 33 Z" fill="#c98a45" stroke="#8a5524" stroke-width="1.5"/><path d="M16 22 L19 30 M23 20 L25 30 M30 21 L31 30" stroke="#8a5524" stroke-width="1.6"/><path d="M13 26 Q24 20 35 26" stroke="#e8b878" stroke-width="1.4" fill="none"/>`+steam(24,15);break;
+   case 3:c=PLATE+`<ellipse cx="24" cy="31" rx="13" ry="4" fill="#d79a52" stroke="#a8682a"/><ellipse cx="24" cy="27" rx="13" ry="4" fill="#e6b36a" stroke="#a8682a"/><ellipse cx="24" cy="23" rx="13" ry="4" fill="#efc27a" stroke="#a8682a"/><path d="M15 22 Q24 18 33 22 Q34 27 31 30 Q30 25 27 26 Q24 24 18 26 Q16 25 15 22 Z" fill="#f0b33a" opacity=".9"/><rect x="21" y="17" width="6" height="4" rx="1" fill="#fff4c2"/>`;break;
+   case 4:c=`<ellipse cx="24" cy="35" rx="21" ry="7.5" fill="#a8683a"/><ellipse cx="24" cy="31" rx="19" ry="7" fill="#e3a557" stroke="#a8683a" stroke-width="1.5"/><ellipse cx="24" cy="30" rx="15" ry="5" fill="#7a3fb0"/><path d="M12 28 L36 33 M14 33 L34 27 M18 26 L22 35 M27 25 L30 35" stroke="#efc27a" stroke-width="2.4" stroke-linecap="round"/>`+steam(24,20);break;
+   case 5:c=PLATE+`<path d="M8 33 Q12 18 24 18 Q36 18 40 33 Z" fill="#f5cf47" stroke="#c49a1f" stroke-width="1.5"/><path d="M14 28 Q24 22 34 28" stroke="#ffe48a" stroke-width="2" fill="none"/><circle cx="20" cy="31" r="1.6" fill="#f3e8a0"/><ellipse cx="34" cy="34" rx="3" ry="1.4" fill="#d6203c"/>`;break;
+   case 6:c=PLATE+`<path d="M7 29 Q17 18 31 29 Q17 38 7 29 Z" fill="#b7c9d8" stroke="#6a8aa8" stroke-width="1.5"/><path d="M31 29 L40 22 L39 36 Z" fill="#9ab4cc" stroke="#6a8aa8" stroke-width="1.2" stroke-linejoin="round"/><path d="M14 26 L16 32 M19 25 L21 32 M24 26 L25 31" stroke="#5a6a7a" stroke-width="1.4"/><circle cx="11" cy="27" r="1.5" fill="#123"/><ellipse cx="34" cy="37" rx="4" ry="1.8" fill="#5cae55"/><circle cx="16" cy="37" r="1.5" fill="#fff"/>`;break;
+   case 7:c=PLATE+`<rect x="28" y="12" width="5" height="16" rx="2" transform="rotate(35 30 20)" fill="#f2eee4" stroke="#c9c0ae"/><circle cx="37" cy="13" r="3" fill="#f2eee4"/><circle cx="39" cy="17" r="3" fill="#f2eee4"/><ellipse cx="21" cy="29" rx="14" ry="8" fill="#8b3a2a" stroke="#5a2016" stroke-width="1.5"/><path d="M11 27 Q21 22 31 28" stroke="#b8603f" stroke-width="2.4" fill="none"/><ellipse cx="13" cy="36" rx="3" ry="1.5" fill="#5cae55"/>`+steam(20,18);break;
+   case 8:c=`<rect x="8" y="22" width="32" height="19" rx="5" fill="#4d545e" stroke="#2a2f36" stroke-width="1.5"/><rect x="2" y="25" width="7" height="4" rx="2" fill="#4d545e"/><rect x="39" y="25" width="7" height="4" rx="2" fill="#4d545e"/><ellipse cx="24" cy="22" rx="17" ry="4.5" fill="#8a4a2a" stroke="#2a2f36" stroke-width="1.5"/><circle cx="17" cy="21" r="2.4" fill="#e8843a"/><circle cx="25" cy="23" r="2.6" fill="#b9474a"/><circle cx="31" cy="21" r="2" fill="#e8c9a0"/><circle cx="21" cy="20" r="1.4" fill="#5cae55"/>`+steam(24,15);break;
+   case 9:c=PLATE+`<circle cx="24" cy="27" r="16" fill="#fff6c833"/><path d="M8 30 Q9 19 23 19 Q38 19 40 29 Q38 37 24 37 Q9 37 8 30 Z" fill="#a8455a" stroke="#6a2236" stroke-width="1.5"/><path d="M12 27 Q18 23 23 28 Q28 32 35 26 M15 33 Q21 30 26 34" stroke="#f39bb0" stroke-width="1.8" fill="none"/><path d="M14 24 Q24 20 34 25" stroke="#f0b33a" stroke-width="2.4" fill="none" opacity=".9"/><path d="M38 8 L39.5 11.5 L43 12 L40 14.5 L41 18 L38 16 L35 18 L36 14.5 L33 12 L36.5 11.5 Z" fill="#fff6c8"/><path d="M9 10 L10 12.5 L12.5 13 L10.5 14.5 L11 17 L9 15.5 L7 17 L7.5 14.5 L5.5 13 L8 12.5 Z" fill="#fff6c8"/>`;break;
+   case 11:c=bowl('#e8c870')+`<path d="M12 25 Q24 21 36 25" stroke="#fff4d0" stroke-width="2" fill="none"/><circle cx="18" cy="25" r="2.2" fill="#c9952e"/><circle cx="27" cy="24" r="1.8" fill="#c9952e"/><circle cx="31" cy="27" r="1.5" fill="#c9952e"/><ellipse cx="23" cy="28" rx="2.6" ry="1.2" fill="#5cae55"/><path d="M38 6 L39.4 9.5 L43 10 L40.2 12.3 L41 16 L38 14 L35 16 L35.8 12.3 L33 10 L36.6 9.5 Z" fill="#fff6c8"/>`+steam(24,18);break;
+   case 12:c=`<ellipse cx="24" cy="36" rx="21" ry="7.5" fill="#d9d2c6"/><ellipse cx="24" cy="35" rx="21" ry="7" fill="#efe9df" stroke="#b8b0a4"/><path d="M8 31 L10 24 Q24 18 38 24 L40 31 Q24 37 8 31 Z" fill="#e3a557" stroke="#a8683a" stroke-width="1.5"/><ellipse cx="24" cy="24.5" rx="13" ry="4" fill="#7a3fb0"/>${[[17,24],[22,23],[27,23],[31,25],[20,26],[26,26]].map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="2.2" fill="#9b5fd0"/>`).join('')}<path d="M14 23 Q24 19 34 23" stroke="#ff9ad5" stroke-width="2" fill="none" opacity=".9"/><circle cx="24" cy="20" r="2" fill="#7affc8"/><path d="M38 8 L39.4 11.5 L43 12 L40.2 14.3 L41 18 L38 16 L35 18 L35.8 14.3 L33 12 L36.6 11.5 Z" fill="#fff6c8"/><path d="M7 12 L8 14.5 L10.5 15 L8.5 16.5 L9 19 L7 17.5 L5 19 L5.5 16.5 L3.5 15 L6 14.5 Z" fill="#7affc8"/>`;break;
+   case 13:c=PLATE+`<path d="M13 34 L14 22 L34 22 L35 34 Z" fill="#fff" stroke="#c9c0ae" stroke-width="1.5"/><path d="M14 25 L34 25 M14 29 L34 29" stroke="#e0d8c8"/><path d="M12 23 Q11 10 24 9 Q37 10 36 23 Z" fill="#f0b840" stroke="#b87a1e" stroke-width="1.5"/><path d="M16 18 Q24 12 32 18" stroke="#ffe08a" stroke-width="2" fill="none"/><path d="M24 9 Q22 4 25 1 M18 11 Q16 7 18 4 M30 11 Q32 7 30 4" stroke="#ff8a3a" stroke-width="1.8" fill="none" stroke-linecap="round"/>`;break;
+   default:c=bowl('#7d7466')+`<path d="M15 25 Q20 21 24 25 Q28 29 33 24" stroke="#5a9a4a" stroke-width="2" fill="none"/><text x="24" y="16" font-size="13" text-anchor="middle" fill="#cfc4b2" font-weight="800">?</text>`;
+  }
+  return `<svg width="${s}" height="${s}" viewBox="0 0 48 48">${c}</svg>`;
+}
+
+/* ---------- SVG: faces ---------- */
+function faceSvg(r,s=48){
+  let c='';
+  if(r==='elf')c=`<path d="M11 22 L1 9 L12 30 Z" fill="#f6dcc4" stroke="#d8b494"/><path d="M37 22 L47 9 L36 30 Z" fill="#f6dcc4" stroke="#d8b494"/><rect x="11" y="18" width="26" height="26" rx="6" fill="#f1d36b"/><circle cx="24" cy="26" r="12" fill="#f6dcc4"/><path d="M11 24 Q11 10 24 10 Q37 10 37 24 Q31 15 24 16 Q17 15 11 24 Z" fill="#f1d36b"/><path d="M16 14 Q24 11 32 14" stroke="#cfe8ff" stroke-width="1.5" fill="none"/><circle cx="24" cy="13" r="1.8" fill="#7fd9e8"/><ellipse cx="19" cy="26" rx="1.6" ry="2.2" fill="#2f7a5a"/><ellipse cx="29" cy="26" rx="1.6" ry="2.2" fill="#2f7a5a"/><path d="M21 32 Q24 34 27 32" stroke="#b5654a" stroke-width="1.4" fill="none" stroke-linecap="round"/>`;
+  else if(r==='goblin')c=`<path d="M12 22 L0 12 L5 30 Z" fill="#7fb04a" stroke="#4f7a2a"/><path d="M36 22 L48 12 L43 30 Z" fill="#7fb04a" stroke="#4f7a2a"/><ellipse cx="24" cy="27" rx="14" ry="13" fill="#8cc152" stroke="#4f7a2a"/><path d="M14 19 L20 21 M34 19 L28 21" stroke="#3a5a1f" stroke-width="2" stroke-linecap="round"/><circle cx="18" cy="25" r="3.5" fill="#ffe35a"/><circle cx="30" cy="25" r="3.5" fill="#ffe35a"/><circle cx="18.5" cy="25.5" r="1.6" fill="#222"/><circle cx="30.5" cy="25.5" r="1.6" fill="#222"/><ellipse cx="24" cy="30" rx="2.5" ry="1.6" fill="#5f8f35"/><path d="M14 33 Q24 41 34 33 Z" fill="#3a2010"/><path d="M17 34 L19 37 L21 35 M27 35 L29 37 L31 34" fill="#fff"/>`;
+  else if(r==='hobbit')c=`<circle cx="11" cy="27" r="3.5" fill="#f2c9a5"/><circle cx="37" cy="27" r="3.5" fill="#f2c9a5"/><circle cx="24" cy="27" r="13" fill="#f2c9a5"/><circle cx="14" cy="17" r="5" fill="#8a5a34"/><circle cx="20" cy="13" r="5.5" fill="#9a6a3a"/><circle cx="27" cy="12.5" r="5.5" fill="#8a5a34"/><circle cx="34" cy="16" r="5" fill="#9a6a3a"/><circle cx="37" cy="21" r="3.5" fill="#8a5a34"/><circle cx="11" cy="21" r="3.5" fill="#9a6a3a"/><circle cx="17" cy="31" r="3" fill="#ff9a9a" opacity=".6"/><circle cx="31" cy="31" r="3" fill="#ff9a9a" opacity=".6"/><circle cx="19" cy="26" r="1.7" fill="#3a2010"/><circle cx="29" cy="26" r="1.7" fill="#3a2010"/><path d="M19 32 Q24 37 29 32" stroke="#8a3a2a" stroke-width="1.6" fill="none" stroke-linecap="round"/>`;
+  else if(r==='king')c=`<path d="M9 26 Q8 44 24 46 Q40 44 39 26 Z" fill="#f4f0e6"/><circle cx="24" cy="25" r="12" fill="#f2c9a5"/><path d="M12 28 Q14 42 24 43 Q34 42 36 28 Q31 34 24 33 Q17 34 12 28 Z" fill="#f4f0e6" stroke="#d8d0c0"/><path d="M19 34 Q24 31 29 34" stroke="#d8d0c0" stroke-width="2" fill="none"/><path d="M11 16 L13 4 L18 11 L24 2 L30 11 L35 4 L37 16 Z" fill="#ffd35a" stroke="#b8892a" stroke-width="1.2"/><rect x="11" y="14" width="26" height="4" rx="1" fill="#e0a92e"/><circle cx="24" cy="9" r="2" fill="#d6203c"/><circle cx="16" cy="12" r="1.4" fill="#3aa0ff"/><circle cx="32" cy="12" r="1.4" fill="#27a869"/><circle cx="19.5" cy="25" r="1.6" fill="#3a2010"/><circle cx="28.5" cy="25" r="1.6" fill="#3a2010"/><path d="M17 22 L22 22 M26 22 L31 22" stroke="#d8d0c0" stroke-width="1.6"/>`;
+  else if(r==='queen')c=`<path d="M9 22 Q6 40 12 46 L36 46 Q42 40 39 22 Q38 10 24 10 Q10 10 9 22 Z" fill="#6b3a1e"/><circle cx="24" cy="26" r="12" fill="#f6dcc4"/><path d="M12 24 Q14 12 24 12 Q34 12 36 24 Q30 17 24 18 Q18 17 12 24 Z" fill="#6b3a1e"/><path d="M14 14 L17 6 L20 11 L24 3 L28 11 L31 6 L34 14 Z" fill="#e3f0ff" stroke="#9ab" stroke-width="1"/><circle cx="24" cy="8" r="2.2" fill="#ff8fc8"/><circle cx="17.5" cy="10" r="1.2" fill="#7affc8"/><circle cx="30.5" cy="10" r="1.2" fill="#7affc8"/><ellipse cx="19.5" cy="26" rx="1.5" ry="2" fill="#3a2010"/><ellipse cx="28.5" cy="26" rx="1.5" ry="2" fill="#3a2010"/><circle cx="16" cy="30" r="2.4" fill="#ff9a9a" opacity=".45"/><circle cx="32" cy="30" r="2.4" fill="#ff9a9a" opacity=".45"/><path d="M21 32 Q24 34.5 27 32" stroke="#c0405a" stroke-width="1.6" fill="none" stroke-linecap="round"/><circle cx="24" cy="44" r="2" fill="#ff8fc8"/>`;
+  else if(r==='dragon')c=`<path d="M12 14 L6 1 L18 11 Z" fill="#e8d6a8"/><path d="M28 11 L36 0 L36 14 Z" fill="#e8d6a8"/><path d="M4 30 Q4 12 22 11 Q38 11 42 22 L47 28 Q47 38 36 38 L14 40 Q4 40 4 30 Z" fill="#c9483a" stroke="#7a1f16" stroke-width="1.5"/><path d="M8 36 Q22 33 44 33" stroke="#7a1f16" stroke-width="1.5" fill="none"/><path d="M12 30 L15 34 L18 30 M22 30 L25 34 L28 30" fill="#fff"/><path d="M18 18 Q24 15 30 19 L26 23 Q21 23 18 18 Z" fill="#ffd35a"/><ellipse cx="25" cy="20" rx="1.2" ry="3" fill="#222"/><path d="M15 15 Q22 10 31 16" stroke="#7a1f16" stroke-width="2.4" fill="none"/><circle cx="42" cy="25" r="1.4" fill="#5a1410"/><path d="M5 18 L8 20 M4 24 L7 25" stroke="#e8705f" stroke-width="2"/>`;
+  return `<svg width="${s}" height="${s}" viewBox="0 0 48 48">${c}</svg>`;
+}
+
+/* ---------- SVG: gathering scenes ---------- */
+function sceneSign(txt){const w=Math.round(Math.max(54,txt.length*(JA?13:7.4)+20));return `<g><path d="M${14+w*.25} 0 L${14+w*.25} 10 M${14+w*.75} 0 L${14+w*.75} 10" stroke="#4a2e18" stroke-width="2"/><rect x="10" y="9" width="${w}" height="23" rx="5" fill="#9a6a3a" stroke="#4a2e18" stroke-width="2"/><rect x="13" y="12" width="${w-6}" height="17" rx="3" fill="none" stroke="#c9945a" stroke-width="1"/><text x="${10+w/2}" y="25" font-size="12.5" font-weight="700" text-anchor="middle" fill="#fff3dc" font-family="sans-serif">${txt}</text></g>`}
+function scenePulse(x,y,r){return `<circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="5 7"><animate attributeName="r" values="${r-4};${r+5};${r-4}" dur="1.8s" repeatCount="indefinite"/><animate attributeName="stroke-opacity" values=".55;.08;.55" dur="1.8s" repeatCount="indefinite"/></circle><text x="${x+r-4}" y="${y-r+8}" font-size="14"><animate attributeName="opacity" values="1;.2;1" dur="1.2s" repeatCount="indefinite"/>✨</text>`}
+const SCN={
+ forest:{c:[115,108],r:44,bg:()=>`<defs><linearGradient id="sgfo" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#173119"/><stop offset=".55" stop-color="#2f5a2c"/><stop offset="1" stop-color="#4f7d34"/></linearGradient></defs>
+  <rect width="220" height="180" rx="16" fill="url(#sgfo)"/>
+  <polygon points="72,0 98,0 158,180 104,180" fill="#fff6c8" opacity=".09"/><polygon points="126,0 140,0 198,180 172,180" fill="#fff6c8" opacity=".07"/>
+  <circle cx="60" cy="10" r="28" fill="#1c3a1e"/><circle cx="150" cy="4" r="30" fill="#1c3a1e"/>
+  <rect x="10" y="18" width="18" height="150" fill="#3a2a1a"/><rect x="190" y="14" width="20" height="150" fill="#3a2a1a"/><path d="M14 40 L14 150 M22 60 L22 140 M196 50 L196 150" stroke="#2a1d12" stroke-width="2"/>
+  <circle cx="18" cy="16" r="32" fill="#244a24"/><circle cx="200" cy="12" r="34" fill="#244a24"/>
+  <path d="M27 54 Q50 46 74 52" stroke="#3a2a1a" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M64 51 L64 57" stroke="#3a2a1a" stroke-width="2"/>
+  <ellipse cx="64" cy="71" rx="12" ry="15" fill="#e0a030" stroke="#8a5a1a" stroke-width="1.5"/><path d="M53 64 Q64 61 75 64 M52 71 Q64 68 76 71 M53 78 Q64 75 75 78" stroke="#a8701e" stroke-width="1.5" fill="none"/><ellipse cx="64" cy="80" rx="3.5" ry="2.5" fill="#3a2410"/>
+  <g><animateTransform attributeName="transform" type="translate" values="0 0;8 -5;3 4;0 0" dur="2.4s" repeatCount="indefinite"/><ellipse cx="82" cy="64" rx="3" ry="2.2" fill="#ffd23a"/><path d="M80.5 63 L80.5 65 M82.5 63 L82.5 65" stroke="#222" stroke-width="1"/><ellipse cx="82" cy="61.5" rx="2" ry="1.3" fill="#fff" opacity=".8"/></g>
+  <g><animateTransform attributeName="transform" type="translate" values="0 0;-6 4;-2 -4;0 0" dur="2s" repeatCount="indefinite"/><ellipse cx="48" cy="84" rx="3" ry="2.2" fill="#ffd23a"/><ellipse cx="48" cy="81.5" rx="2" ry="1.3" fill="#fff" opacity=".8"/></g>
+  <path d="M0 148 Q110 132 220 148 L220 180 L0 180 Z" fill="#2c5022"/>
+  ${[12,30,58,82,150,168,204].map(x=>`<path d="M${x} 160 l-3 -9 M${x} 160 l1 -11 M${x} 160 l4 -8" stroke="#5a8f3a" stroke-width="1.6" stroke-linecap="round"/>`).join('')}
+  <ellipse cx="33" cy="148" rx="9" ry="4" transform="rotate(-25 33 148)" fill="#6fc266"/><ellipse cx="44" cy="146" rx="9" ry="4" transform="rotate(25 44 146)" fill="#7cd472"/><ellipse cx="38" cy="140" rx="4" ry="8" fill="#8ce082"/><ellipse cx="27" cy="152" rx="8" ry="3.5" fill="#5cae55"/>
+  <rect x="170" y="148" width="5" height="9" rx="2" fill="#efe3cc"/><path d="M163 150 Q172 134 181 150 Z" fill="#c0503a"/><circle cx="169" cy="145" r="1.6" fill="#fff"/><circle cx="175" cy="143" r="1.4" fill="#fff"/>
+  <rect x="184" y="152" width="4" height="7" rx="2" fill="#efe3cc"/><path d="M179 154 Q186 142 193 154 Z" fill="#b5653a"/><circle cx="185" cy="150" r="1.2" fill="#f4d9b8"/>`,
+  fg:()=>`<ellipse cx="115" cy="146" rx="62" ry="9" fill="#1f3a18" opacity=".7"/><circle cx="84" cy="122" r="30" fill="#356b2e"/><circle cx="146" cy="122" r="30" fill="#356b2e"/><circle cx="115" cy="98" r="38" fill="#3f7a35"/><circle cx="96" cy="88" r="18" fill="#4f9b43"/><circle cx="134" cy="92" r="16" fill="#4f9b43"/><circle cx="115" cy="122" r="26" fill="#4a8c3e"/>
+  ${[[88,112],[104,96],[130,108],[148,124],[118,128],[74,126],[124,84],[98,132]].map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="5.5" fill="#8e4fc2"/><circle cx="${p[0]+5}" cy="${p[1]+3}" r="5" fill="#7a3fb0"/><circle cx="${p[0]-1.5}" cy="${p[1]-1.5}" r="1.6" fill="#fff9"/>`).join('')}
+  <path d="M96 82 q4 -6 10 -4 M138 86 q-4 -7 -10 -5" stroke="#8ce082" stroke-width="2" fill="none" stroke-linecap="round"/>`},
+ field:{c:[120,132],r:42,bg:()=>`<defs><linearGradient id="sgfi" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6fb2e8"/><stop offset="1" stop-color="#dff1ff"/></linearGradient><linearGradient id="sgfs" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9a6a3a"/><stop offset="1" stop-color="#6b4426"/></linearGradient></defs>
+  <rect width="220" height="180" rx="16" fill="url(#sgfi)"/>
+  <circle cx="34" cy="50" r="13" fill="#ffe48a"/><circle cx="34" cy="50" r="19" fill="#ffe48a" opacity=".25"/>
+  <g fill="#fff"><ellipse cx="96" cy="30" rx="16" ry="7"/><ellipse cx="110" cy="25" rx="13" ry="8"/><ellipse cx="124" cy="31" rx="13" ry="6"/><ellipse cx="160" cy="46" rx="11" ry="5"/><ellipse cx="170" cy="43" rx="9" ry="5"/></g>
+  <path d="M0 84 Q55 62 115 80 Q170 66 220 82 L220 104 L0 104 Z" fill="#8cc152"/><path d="M0 92 Q70 80 130 92 Q180 84 220 94 L220 104 L0 104 Z" fill="#75ad45"/>
+  <rect x="16" y="66" width="34" height="28" fill="#e8c9a0" stroke="#8a5a34" stroke-width="1.5"/><path d="M11 68 L33 50 L55 68 Z" fill="#b8483a" stroke="#7a2a20" stroke-width="1.5"/><rect x="28" y="78" width="10" height="16" fill="#6b4426"/><rect x="40" y="73" width="7" height="7" fill="#ffe48a" stroke="#8a5a34"/>
+  <polygon points="174,104 179,56 193,56 198,104" fill="#efe3cc" stroke="#a8946c" stroke-width="1.5"/><path d="M176 58 L186 44 L196 58 Z" fill="#b8483a"/><rect x="183" y="88" width="7" height="16" fill="#8a5a34"/>
+  <g transform="translate(186 58)"><g><animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="9s" repeatCount="indefinite"/>${[0,90,180,270].map(a=>`<g transform="rotate(${a})"><rect x="-2" y="-30" width="4" height="28" fill="#8a5a34"/><rect x="-7" y="-29" width="7" height="22" fill="#fff6e6" stroke="#a8946c" stroke-width=".8"/></g>`).join('')}<circle r="3.5" fill="#6b4426"/></g></g>
+  <rect y="102" width="220" height="78" fill="url(#sgfs)"/>
+  ${[112,124,136,150,165].map(y=>`<path d="M0 ${y} Q110 ${y-6} 220 ${y}" stroke="#5a3a20" stroke-width="2" fill="none" opacity=".6"/>`).join('')}
+  ${[10,18,26,34,42].map((x,i)=>`<path d="M${x} 150 L${x+2} 112" stroke="#d8a840" stroke-width="2"/><ellipse cx="${x+2}" cy="${110-i%2*3}" rx="3" ry="7" fill="#f0c050"/>`).join('')}
+  <g transform="translate(62 150)"><ellipse cx="0" cy="0" rx="11" ry="9" fill="#fff" stroke="#d0c8b8"/><circle cx="9" cy="-8" r="6" fill="#fff" stroke="#d0c8b8"/><path d="M7 -15 q2 -4 4 0 q2 -4 4 1 L11 -12 Z" fill="#e8403a"/><path d="M15 -8 L20 -6 L15 -5 Z" fill="#f0a030"/><circle cx="10" cy="-9" r="1.2" fill="#222"/><path d="M-11 -3 Q-17 -9 -14 -2" fill="#fff" stroke="#d0c8b8"/><path d="M-3 9 L-3 13 M3 9 L3 13" stroke="#f0a030" stroke-width="1.6"/></g>`,
+  fg:()=>`<ellipse cx="120" cy="140" rx="54" ry="16" fill="#5a3a20"/><ellipse cx="120" cy="136" rx="50" ry="13" fill="#7a5030"/>
+  ${[[92,132],[108,128],[124,131],[140,127],[152,134]].map(p=>`<path d="M${p[0]} ${p[1]} l-3 6 l6 0 Z" fill="#e8843a"/><path d="M${p[0]} ${p[1]} q-6 -12 -9 -14 M${p[0]} ${p[1]} q0 -14 2 -17 M${p[0]} ${p[1]} q6 -11 10 -13" stroke="#5cae55" stroke-width="2.6" fill="none" stroke-linecap="round"/>`).join('')}
+  <circle cx="102" cy="142" r="7" fill="#9ad27a" stroke="#5a9a4a"/><path d="M98 140 q4 3 8 0" stroke="#5a9a4a" fill="none"/>
+  <g transform="translate(158 140)"><path d="M-14 -4 L14 -4 L10 10 L-10 10 Z" fill="#c9945a" stroke="#7a5030" stroke-width="1.5"/><path d="M-12 1 L12 1 M-11 6 L11 6" stroke="#9a6a3a"/><ellipse cx="-6" cy="-6" rx="4.5" ry="5.5" fill="#f5efe2" stroke="#c9bca2"/><ellipse cx="3" cy="-7" rx="4.5" ry="5.5" fill="#fff8ec" stroke="#c9bca2"/><ellipse cx="-1" cy="-3" rx="4.5" ry="5" fill="#f5efe2" stroke="#c9bca2"/></g>
+  <g transform="translate(84 146)"><path d="M-8 -8 L8 -8 L10 6 L-10 6 Z" fill="#efe3cc" stroke="#a8946c" stroke-width="1.2"/><path d="M-8 -8 Q0 -14 8 -8" fill="#d8c8a6" stroke="#a8946c"/><path d="M-5 -10 L5 -10" stroke="#8a6a3a" stroke-width="1.6"/></g>`},
+ river:{c:[106,104],r:36,bg:()=>`<defs><linearGradient id="sgrs" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8ccdf0"/><stop offset="1" stop-color="#e6f6ff"/></linearGradient><linearGradient id="sgrw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5aa0d0"/><stop offset="1" stop-color="#2a6494"/></linearGradient></defs>
+  <rect width="220" height="180" rx="16" fill="url(#sgrs)"/>
+  ${[10,34,60,150,176,204].map((x,i)=>`<circle cx="${x}" cy="${58-i%2*4}" r="${16+i%3*3}" fill="${i%2?'#4f7a3a':'#5f8a44'}"/>`).join('')}
+  <rect y="58" width="220" height="22" fill="#6faa4a"/>
+  <path d="M0 76 Q110 66 220 80 L220 150 Q110 138 0 152 Z" fill="url(#sgrw)"/>
+  ${[[0,92,90],[70,112,140],[120,96,210],[20,132,100],[130,130,215]].map((p,i)=>`<path d="M${p[0]} ${p[1]} Q${(p[0]+p[2])/2} ${p[1]-5} ${p[2]} ${p[1]+2}" stroke="#bfe6ff" stroke-width="2" fill="none" stroke-dasharray="10 14" stroke-linecap="round" opacity=".8"><animate attributeName="stroke-dashoffset" from="0" to="-48" dur="${1.8+i*.3}s" repeatCount="indefinite"/></path>`).join('')}
+  <path d="M0 150 Q110 136 220 148 L220 180 L0 180 Z" fill="#6faa4a"/>
+  <ellipse cx="60" cy="122" rx="10" ry="4" fill="#4f9b43"/><path d="M60 122 L66 118" stroke="#2a6494" stroke-width="2"/><circle cx="57" cy="119" r="3" fill="#ff9ad5"/><circle cx="57" cy="119" r="1.2" fill="#ffe48a"/>
+  ${[8,16,24,32].map((x,i)=>`<path d="M${x} 172 Q${x-2} 150 ${x+2} ${126+i*4}" stroke="#4f7a3a" stroke-width="2" fill="none"/><ellipse cx="${x+2}" cy="${130+i*4}" rx="2.8" ry="7" fill="#7a4a2a"/>`).join('')}
+  <ellipse cx="46" cy="162" rx="14" ry="7" fill="#8a8c94"/><ellipse cx="42" cy="159" rx="5" ry="2" fill="#a8aab2"/><ellipse cx="190" cy="166" rx="12" ry="6" fill="#7a7c84"/>
+  <rect x="158" y="106" width="64" height="8" fill="#9a6a3a" stroke="#5a3a20"/><path d="M168 106 L168 114 M180 106 L180 114 M192 106 L192 114 M204 106 L204 114" stroke="#5a3a20"/><rect x="164" y="114" width="5" height="26" fill="#6b4426"/><rect x="200" y="114" width="5" height="26" fill="#6b4426"/>
+  <path d="M182 106 L150 64" stroke="#7a4a2a" stroke-width="2.4" stroke-linecap="round"/><path d="M150 64 Q146 90 144 116" stroke="#fff" stroke-width=".8" fill="none"/><circle cx="144" cy="117" r="3" fill="#e8403a"/><path d="M141 117 L147 117" stroke="#fff" stroke-width="1.2"/>`,
+  fg:()=>`<ellipse cx="106" cy="124" rx="26" ry="5" fill="none" stroke="#bfe6ff" stroke-width="2"/><ellipse cx="106" cy="124" rx="16" ry="3" fill="none" stroke="#fff" stroke-width="1.5" opacity=".7"/>
+  <g transform="rotate(-25 106 100)"><path d="M84 100 Q100 84 120 100 Q100 116 84 100 Z" fill="#9ec0de" stroke="#5a7fa3" stroke-width="1.6"/><path d="M120 100 L131 90 L130 111 Z" fill="#8ab0d2" stroke="#5a7fa3" stroke-width="1.4" stroke-linejoin="round"/><path d="M98 90 Q104 84 110 92" fill="#7aa0c6"/><circle cx="91" cy="98" r="2" fill="#123"/><path d="M95 104 Q105 108 114 102" stroke="#e6f0f8" stroke-width="1.6" fill="none"/><path d="M100 98 L102 104 M106 97 L108 104" stroke="#6a8aa8" stroke-width="1.2"/></g>
+  ${[[80,116],[86,108],[128,112],[134,120],[120,122]].map((p,i)=>`<circle cx="${p[0]}" cy="${p[1]}" r="${2+i%2}" fill="#e6f6ff"/>`).join('')}`},
+ hunt:{c:[110,122],r:44,bg:()=>`<defs><linearGradient id="sghu" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a1e3a"/><stop offset=".55" stop-color="#a05a4a"/><stop offset="1" stop-color="#e09a5a"/></linearGradient></defs>
+  <rect width="220" height="180" rx="16" fill="url(#sghu)"/>
+  <circle cx="150" cy="96" r="22" fill="#ffc07a" opacity=".7"/>
+  ${[[8,104,26],[34,104,32],[60,104,24],[150,104,28],[178,104,34],[206,104,26]].map(p=>`<path d="M${p[0]-p[2]/2.5} ${p[1]} L${p[0]} ${p[1]-p[2]*2.2} L${p[0]+p[2]/2.5} ${p[1]} Z" fill="#3a2a3a"/>`).join('')}
+  <path d="M0 104 L220 104 L220 180 L0 180 Z" fill="#2a3a1e"/>
+  ${[[14,150,32],[44,146,40],[178,148,42],[206,152,30]].map(p=>`<path d="M${p[0]-p[2]/2.6} ${p[1]} L${p[0]} ${p[1]-p[2]*1.9} L${p[0]+p[2]/2.6} ${p[1]} Z" fill="#1c2a16"/><path d="M${p[0]-p[2]/3.2} ${p[1]-p[2]*.6} L${p[0]} ${p[1]-p[2]*1.4} L${p[0]+p[2]/3.2} ${p[1]-p[2]*.6} Z" fill="#24361c"/><rect x="${p[0]-2.5}" y="${p[1]}" width="5" height="10" fill="#3a2414"/>`).join('')}
+  ${[[30,170],[44,166],[58,168],[72,164]].map(p=>`<ellipse cx="${p[0]}" cy="${p[1]}" rx="2" ry="3" fill="#1a2412"/><ellipse cx="${p[0]+4}" cy="${p[1]}" rx="2" ry="3" fill="#1a2412"/>`).join('')}
+  <path d="M150 168 q6 -16 14 -20 M156 170 q8 -12 18 -12 M146 170 q-2 -14 -10 -20" stroke="#3f6a2a" stroke-width="3" fill="none" stroke-linecap="round"/>
+  <rect x="188" y="160" width="4" height="8" rx="2" fill="#efe3cc"/><path d="M183 162 Q190 150 197 162 Z" fill="#b5653a"/><circle cx="189" cy="158" r="1.2" fill="#f4d9b8"/>
+  <path d="M96 64 Q104 58 112 64" stroke="#2a1e2a" stroke-width="1.5" fill="none"/><path d="M118 52 Q124 47 130 52" stroke="#2a1e2a" stroke-width="1.5" fill="none"/>`,
+  fg:()=>`<ellipse cx="114" cy="146" rx="44" ry="6" fill="#151f10" opacity=".7"/><ellipse cx="80" cy="132" rx="22" ry="12" fill="#2f4a24"/><ellipse cx="150" cy="134" rx="22" ry="12" fill="#2f4a24"/>
+  <rect x="96" y="128" width="7" height="16" rx="2" fill="#3a2414"/><rect x="132" y="128" width="7" height="16" rx="2" fill="#3a2414"/><rect x="106" y="130" width="7" height="15" rx="2" fill="#4a3020"/><rect x="124" y="130" width="7" height="15" rx="2" fill="#4a3020"/>
+  <ellipse cx="118" cy="118" rx="32" ry="19" fill="#5a3a22" stroke="#2a1a10" stroke-width="1.5"/><path d="M92 106 L96 100 L100 105 L104 98 L108 104 L113 97 L117 103 L122 97 L126 103 L131 99 L134 105 L139 101 L142 108" fill="#3a2414"/>
+  <path d="M150 112 q8 -4 6 4 q-2 5 4 4" stroke="#3a2414" stroke-width="2" fill="none" stroke-linecap="round"/>
+  <circle cx="86" cy="118" r="14" fill="#5a3a22" stroke="#2a1a10" stroke-width="1.5"/><path d="M84 104 L88 94 L94 106 Z" fill="#4a3020" stroke="#2a1a10"/><ellipse cx="73" cy="125" rx="8" ry="6" fill="#8a5a40" stroke="#2a1a10"/><circle cx="70" cy="124" r="1.5" fill="#2a1a10"/><circle cx="75" cy="124" r="1.5" fill="#2a1a10"/><path d="M78 128 Q74 134 70 131" stroke="#f2eee4" stroke-width="2.6" fill="none" stroke-linecap="round"/><circle cx="86" cy="114" r="2.2" fill="#ffe35a"/><circle cx="86.5" cy="114.3" r="1" fill="#111"/>`},
+ moon:{c:[116,124],r:44,bg:()=>`<defs><linearGradient id="sgmo" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#070d24"/><stop offset="1" stop-color="#2a3f7a"/></linearGradient><radialGradient id="sgmg"><stop offset="0" stop-color="#fff6c8" stop-opacity=".45"/><stop offset="1" stop-color="#fff6c8" stop-opacity="0"/></radialGradient></defs>
+  <rect width="220" height="180" rx="16" fill="url(#sgmo)"/>
+  ${[[20,22,1.4],[52,44,1],[96,16,1.6],[124,40,1],[140,12,1.2],[206,62,1.3],[40,70,1],[80,64,1.1],[112,74,.9]].map((p,i)=>`<circle cx="${p[0]}" cy="${p[1]}" r="${p[2]}" fill="#fff"><animate attributeName="opacity" values="1;.25;1" dur="${1.6+i%4*.5}s" repeatCount="indefinite"/></circle>`).join('')}
+  <circle cx="178" cy="38" r="34" fill="url(#sgmg)"/><path d="M178 16 A22 22 0 1 0 198 48 A18 18 0 1 1 178 16 Z" fill="#fff6c8"/>
+  <path d="M0 96 Q60 76 120 92 Q170 80 220 94 L220 120 L0 120 Z" fill="#1c2c58"/>
+  <path d="M0 108 Q110 92 220 108 L220 180 L0 180 Z" fill="#2c4a6a"/>
+  <path d="M0 116 L220 116 M0 126 L220 126" stroke="#8a7a6a" stroke-width="2" opacity=".55"/>${[8,40,72,148,180,212].map(x=>`<rect x="${x-2}" y="110" width="4" height="22" fill="#9a8a7a" opacity=".65"/>`).join('')}
+  ${[[20,156,'#8ab4ff'],[44,166,'#f39bb0'],[176,160,'#8ab4ff'],[200,150,'#f39bb0'],[160,170,'#fff6c8'],[30,140,'#fff6c8']].map((p,i)=>`<circle cx="${p[0]}" cy="${p[1]}" r="7" fill="${p[2]}" opacity=".25"><animate attributeName="opacity" values=".1;.4;.1" dur="${2+i*.3}s" repeatCount="indefinite"/></circle><path d="M${p[0]} ${p[1]+10} L${p[0]} ${p[1]+2}" stroke="#5a8aaa" stroke-width="1.5"/><circle cx="${p[0]}" cy="${p[1]}" r="3" fill="${p[2]}"/>`).join('')}
+  ${[[60,90],[150,100],[96,150]].map((p,i)=>`<circle cx="${p[0]}" cy="${p[1]}" r="1.8" fill="#fff59a"><animateTransform attributeName="transform" type="translate" values="0 0;${6-i*4} -6;0 0" dur="${3+i}s" repeatCount="indefinite"/><animate attributeName="opacity" values="1;.2;1" dur="1.4s" repeatCount="indefinite"/></circle>`).join('')}`,
+  fg:()=>`<ellipse cx="118" cy="148" rx="42" ry="6" fill="#16263e" opacity=".8"/><circle cx="118" cy="122" r="40" fill="#fff6c8" opacity=".08"/>
+  <rect x="96" y="128" width="7" height="18" rx="3" fill="#e8e2f0"/><rect x="132" y="128" width="7" height="18" rx="3" fill="#e8e2f0"/><rect x="106" y="130" width="7" height="17" rx="3" fill="#f3eef8"/><rect x="124" y="130" width="7" height="17" rx="3" fill="#f3eef8"/>
+  <ellipse cx="120" cy="118" rx="32" ry="18" fill="#f3eef8" stroke="#b8b0c8" stroke-width="1.5"/>
+  <path d="M112 106 L114.5 111 L120 111.5 L116 115 L117 120.5 L112 118 L107 120.5 L108 115 L104 111.5 L109.5 111 Z" fill="#f39bb0"/><path d="M136 116 L137.6 119.4 L141.3 119.7 L138.6 122 L139.4 125.6 L136 123.8 L132.6 125.6 L133.4 122 L130.7 119.7 L134.4 119.4 Z" fill="#f39bb0"/>
+  <path d="M152 112 q8 6 4 16" stroke="#e8e2f0" stroke-width="2.4" fill="none"/><circle cx="156" cy="129" r="2.6" fill="#f39bb0"/>
+  <ellipse cx="86" cy="126" rx="12" ry="11" fill="#f3eef8" stroke="#b8b0c8" stroke-width="1.5"/><ellipse cx="80" cy="134" rx="8" ry="5.5" fill="#f8c0cc"/><circle cx="77" cy="134" r="1.2" fill="#8a4a5a"/><circle cx="83" cy="134" r="1.2" fill="#8a4a5a"/><path d="M80 116 Q76 106 82 104" stroke="#ffd35a" stroke-width="2.6" fill="none" stroke-linecap="round"/><path d="M92 116 Q96 106 90 104" stroke="#ffd35a" stroke-width="2.6" fill="none" stroke-linecap="round"/><path d="M83 124 q2 1.6 4 0" stroke="#333" stroke-width="1.3" fill="none"/>
+  <path d="M74 146 q4 -6 8 0" stroke="#7ab8a0" stroke-width="2" fill="none"/>`}
+};
+function sceneSvg(li,frac){
+  const k=LOCS[li].k,D=SCN[k],sc=.84+.16*frac,[cx,cy]=D.c;
+  return `<svg width="220" height="180" viewBox="0 0 220 180">${D.bg()}<g id="tg" transform="translate(${cx} ${cy}) scale(${sc}) translate(${-cx} ${-cy})">${D.fg()}</g>${scenePulse(cx,cy,D.r)}${sceneSign(LOCS[li].n)}</svg>`;
+}
+function setSceneFrac(frac){const g=document.getElementById('tg');if(!g)return;const [cx,cy]=SCN[LOCS[S.loc].k].c,sc=.84+.16*frac;g.setAttribute('transform',`translate(${cx} ${cy}) scale(${sc}) translate(${-cx} ${-cy})`)}
+function shopSvg(burnt){
+  return `<svg width="200" height="130" viewBox="0 0 200 130"><rect x="30" y="50" width="140" height="70" fill="${burnt?'#3a2a22':'#c98d5a'}" stroke="#2a1a10" stroke-width="2"/><path d="M20 54 L100 12 L180 54 Z" fill="${burnt?'#2a1a14':'#a8483a'}" stroke="#2a1a10" stroke-width="2"/><rect x="88" y="78" width="26" height="42" fill="${burnt?'#1a120c':'#6b4426'}"/><rect x="44" y="70" width="30" height="24" fill="${burnt?'#1a120c':'#ffe48a'}" stroke="#2a1a10"/><rect x="128" y="70" width="30" height="24" fill="${burnt?'#1a120c':'#ffe48a'}" stroke="#2a1a10"/><rect x="70" y="40" width="60" height="14" rx="3" fill="${burnt?'#2a1a14':'#f2e0c0'}"/>${burnt?`<path d="M60 30 q-8 -14 4 -24 M110 26 q-10 -12 2 -22 M150 32 q-8 -14 4 -24" stroke="#777a" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M40 60 L52 72 M140 100 L156 90 M60 110 L74 104" stroke="#111" stroke-width="3"/>`:''}</svg>`;
+}
+
+/* ---------- UI core ---------- */
+function toast(m){const e=document.getElementById('toast');e.textContent=m;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2200)}
+function header(){
+  document.getElementById('hGold').textContent='💰 '+Math.round(S.gold).toLocaleString()+' G';
+  const nr=RANKS.find(r=>S.sold<r[0]);
+  document.getElementById('hRank').textContent=(S.ending?'👑 ':'')+RANKS[rankIdx()][1]+(nr?f(t('(次の称号まで売上あと {0}G)',' (next title: {0}G more in sales)'),(nr[0]-S.sold).toLocaleString()):t('(最高称号!)',' (top title!)'));
+  document.getElementById('hDay').textContent=f(t('{0}日目','Day {0}'),S.day)+(S.closed>0?t(' ・🔥休業中',' · 🔥 Closed'):'');
+  document.getElementById('hEnL').textContent=t('⚡ 体力','⚡ Energy');
+  document.getElementById('hEn').textContent=S.energy+' / '+maxE();
+  document.getElementById('hBar').style.width=Math.min(100,S.energy/maxE()*100)+'%';
+  document.getElementById('hSnd').textContent=S.snd?'🔊':'🔇';
+  document.getElementById('hSleep').textContent=t('🌙 閉店して眠る','🌙 Close & Sleep');
+}
+const TABS=[['gather','🧺',t('仕入れ','Gather')],['prep','🔪',t('下ごしらえ','Prep')],['cook','🍳',t('調理','Cook')],['serve','🍽',t('営業','Serve')],['market','🔨',t('競り','Auction')],['book','📖',t('レシピ帳','Recipes')],['shop','🔧',t('強化','Upgrade')]];
+function setTab(k){S.tab=k;render();window.scrollTo(0,0)}
+function render(){
+  header();
+  const dragonHere=S.cust.some(c=>c.r==='dragon');
+  const tabs=S.royal>=1?TABS.concat([['royal','👑',t('晩餐会','Banquet')]]):TABS;if(!tabs.some(x=>x[0]===S.tab))S.tab='gather';
+  const nav=document.getElementById('nav');nav.className=tabs.length>7?'many':'';
+  nav.innerHTML=tabs.map(x=>{const dot=(x[0]==='serve'&&S.cust.length&&S.dish.length)||(x[0]==='market'&&mktReady())||(x[0]==='royal'&&banquetReady())?`<i class="dot ${x[0]==='serve'&&dragonHere?'fire':''}"></i>`:'';return `<button class="${S.tab===x[0]?'on':''}" onclick="setTab('${x[0]}')">${dot}<b>${x[1]}</b>${x[2]}</button>`}).join('');
+  document.getElementById('main').innerHTML=({gather:vGather,prep:vPrep,cook:vCook,serve:vServe,market:vMarket,book:vBook,shop:vShop,royal:vRoyal})[S.tab]();
+  save();
+  maybeStory();
+}
+function footer(){
+  document.getElementById('foot').innerHTML=`${TITLE} ${VER}<br>${t('小さな食堂','The Little Diner')} © 2026 FILWEN<br>Planning &amp; Creative Direction: FILWEN<br>Developed with Claude (Anthropic)<br><span style="font-size:10px">${t('本ゲームの料理・通貨・登場人物はすべて架空のものであり、現実の金銭取引はありません。<br>','')}All dishes, currency and characters in this game are fictional. No real-money transactions are involved.</span><br><button class="btn sm ghost" style="margin-top:8px" onclick="resetAll()">${t('最初からやり直す','Start over')}</button> <button class="btn sm ghost" style="margin-top:8px" onclick="toggleLang()">${JA?'🌐 English':'🌐 日本語'}</button>`;
+}
+function toggleLang(){try{localStorage.setItem(LKEY,JA?'en':'ja')}catch(e){}save();location.reload()}
+function openOv(html,clickClose){const ov=document.getElementById('ov');ov.onclick=clickClose?closeOv:null;ov.classList.add('on');ov.innerHTML=html;return ov}
+function closeOv(){const ov=document.getElementById('ov');ov.onclick=null;ov.classList.remove('on');ov.innerHTML='';render()}
+
+/* ---------- Gather ---------- */
+function newNode(){const hp=LOCS[S.loc].hp;S.node={hp,max:hp}}
+function chances(){const it=LOCS[S.loc].items,tot=it.reduce((a,b)=>a+b[1],0);return it.map(([i,w])=>[i,w/tot])}
+function pickIng(){const it=LOCS[S.loc].items;let r=it.reduce((a,b)=>a+b[1],0)*Math.random();for(const [i,w] of it){r-=w;if(r<=0)return i}return it[0][0]}
+function rawHtml(){return S.raw.length?`<div class="grid">${S.raw.map(r=>`<div class="item ${INGS[r.i].rare?'rare':''}">${ingSvg(r.i,36)}<div>${INGS[r.i].n}</div></div>`).join('')}</div>`:`<div class="muted">${t('まだ何もないよ。採ってこよう','Nothing yet. Go gather something!')}</div>`}
+function vGather(){
+  if(!S.node)newNode();
+  const btns=LOCS.map((l,i)=>{const open=i<=S.maxLoc,buy=i===S.maxLoc+1;const lbl=open?l.n:(buy?`🔒${l.n} ${l.cost.toLocaleString()}G`:`🔒${l.n}`);return `<button class="btn ${S.loc===i?'':'ghost'}" ${(!open&&(!buy||S.gold<l.cost))?'disabled':''} onclick="goLoc(${i})">${lbl}</button>`}).join('');
+  return `<div class="card"><h3>🧺 ${LOCS[S.loc].n}</h3><div class="muted">${f(t('タップして食材を集めよう(体力1)。遠くの場所ほど珍しい食材がとれる。かごLv{0}','Tap to gather ingredients (1 energy). Farther places hold rarer finds. Basket Lv{0}'),S.lv.basket)}</div>
+  <div class="opts g3" style="margin-top:8px">${btns}</div>
+  <div id="stage" onclick="gather()"><div id="scene">${sceneSvg(S.loc,S.node.hp/S.node.max)}</div><div id="fx"></div></div>
+  <div style="text-align:center">${chances().map(([i,p])=>`<span class="pill">${INGS[i].n} ${Math.round(p*100)}%</span>`).join('')}</div></div>
+  <div class="card"><h3>${t('食材かご','Ingredient Basket')}</h3><div id="rawbox">${rawHtml()}</div></div>`;
+}
+function goLoc(i){
+  if(i<=S.maxLoc){S.loc=i;newNode();render()}
+  else if(i===S.maxLoc+1&&S.gold>=LOCS[i].cost){S.gold-=LOCS[i].cost;S.maxLoc=i;S.loc=i;newNode();SFX.buy();toast(f(t('🗺 {0}に行けるようになった!','🗺 {0} unlocked!'),LOCS[i].n));render()}
+}
+function gather(){
+  if(S.energy<=0){SFX.err();toast(t('体力がない…🌙 眠って回復しよう','Out of energy… 🌙 Get some sleep!'));return}
+  ac();S.energy--;S.node.hp-=gPow();
+  let drop=null;
+  if(S.node.hp<=0){drop={id:S.uid++,i:pickIng()};S.raw.push(drop);newNode()}
+  save();header();
+  const box=document.getElementById('fx'),sc=document.getElementById('scene'),L=LOCS[S.loc];
+  SFX.rustle();
+  const [tx,ty]=SCN[L.k].c,ox=20+tx,oy=10+ty;
+  burst(box,ox,oy,L.fx,10,{dir:-Math.PI/2,spread:2,v:100,size:9,dur:700});
+  setSceneFrac(S.node.hp/S.node.max);
+  if(sc)sc.animate([{transform:'translate(0,0)'},{transform:'translate(-5px,2px)'},{transform:'translate(4px,-1px)'},{transform:'translate(0,0)'}],{duration:160});
+  if(!drop)return;
+  const rb=document.getElementById('rawbox');if(rb)rb.innerHTML=rawHtml();
+  if(box){const gp=document.createElement('div');gp.style.cssText=`position:absolute;left:${ox-24}px;top:${oy-30}px;width:48px;height:48px`;gp.innerHTML=ingSvg(drop.i,48);box.appendChild(gp);gp.animate([{transform:'scale(.5)',opacity:0},{transform:'translateY(-50px) scale(1.3)',opacity:1,offset:.4},{transform:'translateY(-70px) scale(1.1)',opacity:0}],{duration:1000}).onfinish=()=>gp.remove()}
+  if(INGS[drop.i].rare){SFX.rare();toast(f(t('✨ 珍しい食材! {0}を手に入れた!','✨ A rare find! You got {0}!'),INGS[drop.i].n));burst(box,ox,oy-10,['#f39bb0','#fff6c8','#fff'],34,{star:true,size:12,v:170,spread:Math.PI*2,dir:0,g:40,dur:1200})}
+  else{SFX.found();toast(f(t('🧺 {0}を手に入れた!','🧺 Got {0}!'),INGS[drop.i].n))}
+}
+
+/* ---------- Prep ---------- */
+function vPrep(){
+  return `<div class="card"><h3>${t('🔪 下ごしらえ(体力2)','🔪 Prep (2 energy)')}</h3><div class="muted">${f(t('食材を選んで、火加減の緑の帯で「ストップ」を3回。真ん中に近いほど上手に仕上がる。かまどLv{0}','Pick an ingredient and hit Stop inside the green band, 3 times. The closer to the center, the better. Stove Lv{0}'),S.lv.stove)}</div></div>
+  <div class="card"><h3>${t('食材','Ingredients')}</h3>${S.raw.length?`<div class="grid">${S.raw.map(r=>`<button class="item ${INGS[r.i].rare?'rare':''}" onclick="startPrep(${r.id})">${ingSvg(r.i,36)}<div>${INGS[r.i].n}</div><small>${t('下ごしらえする','Prep it')}</small></button>`).join('')}</div>`:`<div class="muted">${t('食材がないよ。仕入れへ🧺','No ingredients. Go gather some 🧺')}</div>`}</div>
+  <div class="card"><h3>${t('下ごしらえ済み','Prepped')}</h3>${prepGrid(false)}</div>`;
+}
+function prepGrid(sel){
+  if(!S.prep.length)return `<div class="muted">${t('まだないよ','None yet')}</div>`;
+  return `<div class="grid">${S.prep.map(p=>{const on=cook.sel.includes(p.id);return sel?`<button class="item ${on?'sel':''} ${INGS[p.i].rare?'rare':''}" onclick="pickCook(${p.id})">${ingSvg(p.i,34)}<div>${INGS[p.i].n}</div><small>${grade(p.q)} ${p.q}</small></button>`:`<div class="item ${INGS[p.i].rare?'rare':''}">${ingSvg(p.i,34)}<div>${INGS[p.i].n}</div><small>${grade(p.q)} ${p.q}</small></div>`}).join('')}</div>`;
+}
+let PG=null;
+function startPrep(id){
+  if(S.energy<2){SFX.err();toast(t('体力が足りない(2必要)','Not enough energy (2 needed)'));return}
+  const r=S.raw.find(x=>x.id===id);if(!r)return;
+  ac();S.energy-=2;header();
+  PG={id,r,i:0,n:3,sc:[],t:Math.random()*6,last:performance.now(),half:prepHalf(),done:false};
+  newZone();openOv('',false);drawPG();PG.raf=requestAnimationFrame(loopPG);
+}
+function newZone(){PG.c=22+Math.random()*56;PG.sp=PG.bq?2.6+PG.i*.4:2+(INGS[PG.r.i].rare?.7:0)+PG.i*.35}
+function drawPG(){
+  const B=PG.bq?PG.bq[PG.i]:null;
+  document.getElementById('ov').innerHTML=`<div class="modal">${B?`<div>${faceSvg('king',40)}${faceSvg('queen',40)}</div><div>${dishSvg(B.d.r,64)}</div><div style="font-weight:700">${f(t('{0}の盛り付け — {1}','Plating the {0} — {1}'),B.l,RECIPES[B.d.r].n)}</div><div class="muted">${f(t('{0} / {1} 皿目 — 王様と女王様が見ているよ','Course {0} / {1} — the King and Queen are watching'),PG.i+1,PG.n)}</div>`:`<div>${ingSvg(PG.r.i,64)}</div><div style="font-weight:700">${f(t('{0}を下ごしらえ中','Prepping {0}'),INGS[PG.r.i].n)}</div><div class="muted">${f(t('{0} / {1} 回目 — 緑の帯でストップ!','Attempt {0} / {1} — Stop in the green band!'),PG.i+1,PG.n)}</div>`}
+  <div class="track"><div class="zone" style="left:${PG.c-PG.half}%;width:${PG.half*2}%"></div><div class="mk" id="mk"></div></div>
+  <button class="btn" style="width:100%;font-size:18px;padding:14px" onclick="stopPG()">${t('ストップ!','Stop!')}</button>
+  <div class="muted" style="margin-top:8px">${PG.sc.map(s=>`<span class="pill">${f(t('{0}点','{0} pts'),Math.round(s))}</span>`).join('')}</div></div>`;
+}
+function loopPG(now){if(!PG||PG.done)return;PG.t+=(now-PG.last)/1000*PG.sp;PG.last=now;PG.pos=50+50*Math.sin(PG.t);const mk=document.getElementById('mk');if(mk)mk.style.left=PG.pos+'%';PG.raf=requestAnimationFrame(loopPG)}
+function stopPG(){
+  if(!PG||PG.done||PG.pos===undefined)return;
+  const d=Math.abs(PG.pos-PG.c);const sc=d<=PG.half?70+30*(1-d/PG.half):Math.max(0,70*(1-(d-PG.half)/(PG.half*2)));
+  PG.sc.push(sc);PG.i++;SFX.stop(sc);
+  if(PG.i>=PG.n){finishPG();return}
+  newZone();PG.t=Math.random()*6;drawPG();
+}
+function finishPG(){
+  PG.done=true;cancelAnimationFrame(PG.raf);
+  if(PG.bq){finishBanquet();return}
+  const q=Math.round(PG.sc.reduce((a,b)=>a+b,0)/PG.n);
+  S.raw=S.raw.filter(x=>x.id!==PG.id);S.prep.push({id:PG.r.id,i:PG.r.i,q});
+  const ov=document.getElementById('ov'),i=PG.r.i;
+  ov.innerHTML=`<div class="modal"><div>${ingSvg(i,84)}</div><div style="font-size:20px;font-weight:700;margin:6px 0">${f(t('{0} — {1}','{0} — {1}'),grade(q),q)}</div><div class="muted">${f(t('{0}の下ごしらえができた','{0} is prepped'),INGS[i].n)}</div><button class="btn" style="margin-top:14px" onclick="closeOv()">OK</button></div>`;
+  setTimeout(()=>{SFX.done(q);if(q>=90)burst(ov,innerWidth/2,innerHeight/2-40,['#ffd35a','#fff','#86d28f'],30,{star:true,size:11,v:170,spread:Math.PI*2,dir:0,g:60,dur:1200})},300);
+  PG=null;save();
+}
+
+/* ---------- Cook ---------- */
+const selPrep=()=>cook.sel.map(id=>S.prep.find(p=>p.id===id)).filter(Boolean);
+function pickCook(id){if(cook.sel.includes(id))cook.sel=cook.sel.filter(x=>x!==id);else if(cook.sel.length<3)cook.sel.push(id);else{SFX.err();toast(t('材料は3つまで','Up to 3 ingredients'))}render()}
+function recipeOf(ps){const k=ps.map(p=>p.i).sort((a,b)=>a-b).join(',');return RKEY[k]!==undefined?RKEY[k]:MAK}
+function vCook(){
+  cook.sel=cook.sel.filter(id=>S.prep.some(p=>p.id===id));
+  const ps=selPrep();let prev='';
+  if(ps.length>=2){
+    const ri=recipeOf(ps),known=S.book[ri]!==undefined&&ri!==MAK;
+    prev=`<div style="text-align:center;margin:10px 0">${known?dishSvg(ri,64):`<div style="font-size:40px;line-height:64px">❓</div>`}<div style="font-weight:700">${known?RECIPES[ri].n:t('何ができるかな…','What will it become…?')}</div>${known?`<div class="muted">${f(t('価値 約 {0}G','Est. value ~{0}G'),dishValue(ri,ps.map(p=>p.i),Math.round(ps.reduce((a,p)=>a+p.q,0)/ps.length)))}</div>`:''}</div>
+    <button class="btn" style="width:100%" ${S.energy<1?'disabled':''} onclick="doCook()">${t('🍳 調理する(体力1)','🍳 Cook (1 energy)')}</button>`;
+  }else prev=`<div class="muted" style="margin-top:8px">${f(t('下ごしらえ済みの食材を2〜3個選んでね({0}/3)','Pick 2–3 prepped ingredients ({0}/3)'),ps.length)}</div>`;
+  const mk=S.dish.filter(d=>d.r===MAK).length;
+  return `<div class="card"><h3>${t('🍳 調理','🍳 Cook')}</h3><div class="muted">${f(t('食材の組み合わせでレシピが決まる。知らない組み合わせを試すと新しいレシピが見つかるかも。調理台Lv{0}','The combination decides the recipe. Try new combinations to discover recipes. Kitchen Table Lv{0}'),S.lv.table)}</div></div>
+  <div class="card"><h3>${t('材料を選ぶ','Choose Ingredients')}</h3>${prepGrid(true)}${prev}</div>
+  <div class="card"><h3>${t('できた料理','Dishes')}</h3>${dishGrid(null)}${mk?`<div class="muted" style="margin-top:8px">${t('まかないは自分で食べると体力が回復するよ','Eat staff meals yourself to recover energy')}</div>`:''}</div>`;
+}
+function dishGrid(mode,cid){
+  if(!S.dish.length)return `<div class="muted">${t('まだないよ','None yet')}</div>`;
+  const c=cid!==undefined?S.cust.find(x=>x.id===cid):null;
+  return `<div class="grid">${S.dish.map(d=>{const R=RECIPES[d.r];
+    if(mode==='serve'){const hv=c&&c.req&&R.tags.includes(c.req);return `<button class="item" onclick="doServe(${cid},${d.id})">${hv?'<span class="hv">♥</span>':''}${dishSvg(d.r,44)}<div>${R.n}</div><small>${grade(d.q)} ・ ${d.value}G</small></button>`}
+    if(mode==='take')return `<button class="item" onclick="takeout(${d.id})">${dishSvg(d.r,40)}<div>${R.n}</div><small>${f(t('売る {0}G','Sell {0}G'),takePrice(d))}</small></button>`;
+    return `<div class="item">${dishSvg(d.r,44)}<div>${R.n}</div><small>${R.tags.map(x=>TAG[x]).join('・')}<br>${grade(d.q)} ・ ${d.value}G</small>${d.r===MAK?`<button class="btn sm" style="margin-top:4px" onclick="eatMak(${d.id})">${t('食べる +6⚡','Eat +6⚡')}</button>`:''}</div>`}).join('')}</div>`;
+}
+function doCook(){
+  const ps=selPrep();if(ps.length<2||S.energy<1)return;
+  ac();S.energy-=1;
+  const ri=recipeOf(ps),q=Math.round(ps.reduce((a,p)=>a+p.q,0)/ps.length),ids=ps.map(p=>p.i);
+  const isNew=S.book[ri]===undefined;
+  const d={id:S.uid++,r:ri,q,value:dishValue(ri,ids,q)};
+  S.dish.push(d);S.prep=S.prep.filter(p=>!cook.sel.includes(p.id));cook.sel=[];
+  if(S.book[ri]===undefined||q>S.book[ri])S.book[ri]=q;
+  const R=RECIPES[ri],ov=openOv('',false);
+  ov.innerHTML=`<div class="modal">${isNew&&ri!==MAK?`<div style="color:var(--acc);font-weight:800;letter-spacing:.1em">${t('🎉 新しいレシピ発見!','🎉 New recipe discovered!')}</div>`:''}<div class="react">${dishSvg(ri,110)}</div><div style="font-size:19px;font-weight:700;margin:4px 0">${R.n}</div><div>${R.tags.map(x=>`<span class="pill">${TAG[x]}</span>`).join('')}</div><div class="muted" style="margin-top:6px">${ri===MAK?t('……なんだかよくわからないものができた。自分で食べちゃおう','…Something unidentifiable. Maybe eat it yourself.'):f(t('{0}({1}) ・ 価値 {2}G','{0} ({1}) · Value {2}G'),grade(q),q,d.value)}</div><button class="btn" style="margin-top:14px" onclick="closeOv()">OK</button></div>`;
+  if(ri===MAK)SFX.sad();else{SFX.sizzle();if(isNew)setTimeout(()=>{SFX.fanfare();burst(ov,innerWidth/2,innerHeight/2-60,['#ffd35a','#fff','#ff9ad5','#86d28f'],50,{star:true,size:11,v:200,spread:Math.PI*2,dir:0,g:70,dur:1400})},350)}
+  save();header();
+}
+function eatMak(id){const d=S.dish.find(x=>x.id===id);if(!d||d.r!==MAK)return;S.dish=S.dish.filter(x=>x.id!==id);S.energy=Math.min(maxE(),S.energy+6);SFX.yum();toast(t('もぐもぐ…意外といける。体力+6','Munch munch… not bad! +6 energy'));render()}
+
+/* ---------- Serve ---------- */
+const MULT={love:1.6,good:1.2,meh:.85,bad:.5};
+const REPD={love:.3,good:.15,meh:0,bad:-.2,refuse:-.3};
+const REACT={love:['😍',t('最高!また来るよ!','Amazing! I’ll be back!')],good:['😋',t('おいしい!','Delicious!')],meh:['🙂',t('まあまあかな','Not bad, I guess')],bad:['😞',t('うーん…','Hmm…')],refuse:['😤',t('これは食べられない!','I can’t eat this!')]};
+function judge(c,d){
+  const R=RECIPES[d.r];
+  if(c.r==='dragon'){
+    const meat=R.tags.includes('meat'),lux=R.tags.includes('luxe'),k=1-c.mood;
+    const need=lux?[40,55,70][k]:[75,85,95][k];
+    if(!meat||d.q<need)return 'fire';
+    return d.q>=need+15||lux&&d.q>=80?'love':'good';
+  }
+  const race=RACES[c.r];
+  if(R.tags.some(x=>race.ng.includes(x)))return 'refuse';
+  let s=0;R.tags.forEach(x=>s+=(race.like[x]||0));
+  if(c.req&&R.tags.includes(c.req))s+=2;
+  s+=race.qw*(d.q-55)/25+c.mood;
+  return s>=5?'love':s>=3?'good':s>=1?'meh':'bad';
+}
+const payFor=(c,d,k)=>c.r==='dragon'?Math.round((d.value*3*(k==='love'?1.3:1)+200)*(1+.1*S.rep.dragon)*signMul()):Math.round(d.value*MULT[k]*RACES[c.r].pay*(1+.08*S.rep[c.r])*signMul());
+const takePrice=d=>Math.round(d.value*.6);
+function custName(c){return RACES[c.r].n+(c.lab?` (${c.lab})`:'')}
+function vServe(){
+  const rep=`<div class="card"><h3>${t('⭐ 評判','⭐ Reputation')}</h3>${['elf','goblin','hobbit','dragon'].map(r=>`<div class="row" style="margin:3px 0"><span style="display:flex;align-items:center;gap:6px">${faceSvg(r,26)}${RACES[r].n}</span>${stars(S.rep[r])}</div>`).join('')}<div class="muted" style="margin-top:4px">${t('評判が上がると、お客さんが増えて支払いも良くなるよ','Higher reputation brings more customers and better pay')}</div></div>`;
+  if(S.closed>0||S.closedToday){
+    return `<div class="card" style="text-align:center"><div>${shopSvg(true)}</div><h3>${t('🔥 お店は修理中…','🔥 The diner is under repair…')}</h3><div class="muted">${f(t('営業再開は{0}日目から。そのあいだに仕入れと仕込みをしておこう','Reopening on Day {0}. Use the time to gather and prep'),S.day+S.closed+1)}</div></div>`+rep;
+  }
+  const cs=S.cust.length?S.cust.map(c=>{
+    if(c.r==='dragon')return `<div class="card dragon"><div class="oc"><div>${faceSvg('dragon',56)}</div><div style="flex:1"><div style="font-weight:700">🐉 ${t('ドラゴンが来店!','The Dragon has arrived!')}</div><div style="font-size:13px;margin:4px 0">${DRMOOD[c.mood]}</div><div class="muted">${RACES.dragon.note}</div><div class="muted" style="margin-top:4px">${t('自信がないときは、お断りしても炎は吹かれないよ','Not confident? Declining won\u2019t get you burned')}</div>
+      <div class="opts" style="margin-top:8px"><button class="btn red" ${S.dish.length?'':'disabled'} onclick="openServe(${c.id})">${t('料理を出す','Serve a dish')}</button><button class="btn ghost" onclick="declineDragon(${c.id})">${t('丁重にお断り','Politely decline')}</button></div></div></div></div>`;
+    const race=RACES[c.r];
+    return `<div class="card"><div class="oc"><div>${faceSvg(c.r,52)}</div><div style="flex:1"><div class="row"><b>${custName(c)}</b><span class="muted">${MOODTXT[c.mood]}</span></div><div style="font-size:13px;margin:3px 0">${Q(REQTXT[c.req])}</div>
+    <div>${Object.keys(race.like).filter(k=>race.like[k]>0).map(k=>`<span class="pill lk">♥ ${TAG[k]}</span>`).join('')}${Object.keys(race.like).filter(k=>race.like[k]<0).map(k=>`<span class="pill">▽ ${TAG[k]}</span>`).join('')}${race.ng.map(k=>`<span class="pill ng">✖ ${TAG[k]}</span>`).join('')}</div>
+    <button class="btn sm" style="margin-top:6px" ${S.dish.length?'':'disabled'} onclick="openServe(${c.id})">${t('料理を出す','Serve a dish')}</button></div></div></div>`}).join(''):`<div class="card muted">${t('今日のお客さんはみんな帰ったよ。また明日!','All of today’s customers have gone. See you tomorrow!')}</div>`;
+  return `<div class="card"><h3>${t('🍽 営業中','🍽 Open for Business')}</h3><div class="muted">${t('お客さんの好みと機嫌を見て料理を出そう。♥は今日のリクエストに合う料理','Check each customer’s tastes and mood. ♥ marks dishes that match today’s request')}</div>${S.dragonNext-S.day===1?`<div class="dn" style="margin-top:6px">${t('🔥 北の山から煙が上がっている…明日、ドラゴンが来るかも','🔥 Smoke rises from the northern mountain… the Dragon may come tomorrow')}</div>`:''}</div>`+cs
+   +`<div class="card"><h3>${t('🧺 店先で売る(価値の6割)','🧺 Sell at the Counter (60% value)')}</h3>${dishGrid('take')}</div>`+rep;
+}
+function openServe(cid){
+  const c=S.cust.find(x=>x.id===cid);if(!c)return;
+  openOv(`<div class="modal"><div>${faceSvg(c.r,64)}</div><div style="font-weight:700">${c.r==='dragon'?'🐉 '+RACES.dragon.n:custName(c)}</div><div class="muted" style="margin-bottom:8px">${c.r==='dragon'?DRMOOD[c.mood]:Q(REQTXT[c.req])}</div>${dishGrid('serve',cid)}<button class="btn ghost" style="width:100%;margin-top:10px" onclick="closeOv()">${t('やめる','Cancel')}</button></div>`,false);
+}
+function doServe(cid,did){
+  const c=S.cust.find(x=>x.id===cid),d=S.dish.find(x=>x.id===did);if(!c||!d)return;
+  ac();const k=judge(c,d);
+  if(k==='fire'){dragonFire(c,d);return}
+  S.cust=S.cust.filter(x=>x.id!==cid);
+  let pay=0;
+  if(k!=='refuse'){S.dish=S.dish.filter(x=>x.id!==did);pay=payFor(c,d,k);S.gold+=pay;S.sold+=pay;S.served++}
+  const old=S.rep[c.r];
+  if(c.r==='dragon'){S.rep.dragon=Math.min(5,S.rep.dragon+(k==='love'?1.5:1));S.dragonFed++}
+  else S.rep[c.r]=Math.max(0,Math.min(5,S.rep[c.r]+REPD[k]));
+  const dv=S.rep[c.r]-old;
+  const [em,line]=c.r==='dragon'?['🔥😋',k==='love'?t('「…見事だ。この店を、我が縄張りの宝としよう」','"…Splendid. This diner shall be a treasure of my domain."'):t('「…ふむ。悪くない」','"…Hmm. Not bad."')]:REACT[k];
+  const ov=openOv(`<div class="modal"><div>${faceSvg(c.r,70)}</div><div class="react">${em}</div><div style="font-size:17px;font-weight:700;margin:4px 0">${line}</div><div class="muted">${RECIPES[d.r].n}${k==='refuse'?t(' — お皿を押し返された(料理は手元に戻ったよ)',' — pushed the plate back (you keep the dish)'):''}</div>
+  ${pay?`<div style="margin:8px 0;font-size:20px;color:var(--acc);font-weight:800">+${pay.toLocaleString()} G</div>`:''}<div class="muted">${RACES[c.r].n} ${stars(S.rep[c.r])} <span class="${dv>0?'up':dv<0?'dn':''}">${dv>0?'▲':dv<0?'▼':''}</span></div><button class="btn" style="margin-top:12px" onclick="closeOv()">OK</button></div>`,false);
+  if(k==='love'){SFX.yum();SFX.coin();burst(ov,innerWidth/2,innerHeight/2-80,['#ff8fa8','#ffd35a','#fff'],c.r==='dragon'?60:28,{star:true,size:11,v:180,spread:Math.PI*2,dir:0,g:60,dur:1200})}
+  else if(k==='good'){SFX.yum();SFX.coin()}
+  else if(k==='meh')SFX.coin();
+  else SFX.sad();
+  save();
+}
+function declineDragon(cid){
+  S.cust=S.cust.filter(x=>x.id!==cid);S.rep.dragon=Math.max(0,S.rep.dragon-.5);SFX.sad();
+  toast(t('🐉 ドラゴンはふんと鼻を鳴らして、山へ帰っていった','🐉 The Dragon snorted and flew back to the mountain'));render();
+}
+function dragonFire(c,d){
+  const cost=repairCost(),days=fireDays();
+  S.dish=S.dish.filter(x=>x.id!==d.id);S.cust=[];S.gold=Math.max(0,S.gold-cost);S.fires++;S.rep.dragon=Math.max(0,S.rep.dragon-.5);
+  S.closed=days;S.closedToday=true;
+  save();
+  const ov=openOv(`<div class="flames"></div><div class="modal shake" style="border-color:#c9483a;z-index:2"><div>${faceSvg('dragon',90)}</div><div style="font-size:22px;font-weight:800;color:#ff8a5a;margin:4px 0">${t('ゴォォォッ!!','ROOOAAAR!!')}</div><div style="font-size:14px;line-height:1.7">${f(t('「{0}だと?この我に?」<br>ドラゴンの炎で、お店が黒こげになった…!','"{0}? For ME?"<br>The Dragon’s fire left the diner scorched…!'),RECIPES[d.r].n)}</div><div style="margin:8px 0">${shopSvg(true)}</div>
+  <div class="muted">${t('ほかのお客さんは逃げてしまった','The other customers fled')}</div><div style="margin-top:6px">${f(t('修理費 -{0}G','Repairs -{0}G'),cost.toLocaleString())} ・ ${days?f(t('休業 {0}日','Closed for {0} day(s)'),days):t('今日だけ休業(火の備えのおかげ!)','Closed for today only (thanks to fireproofing!)')}</div><div class="muted" style="margin-top:6px">${t('ヒント:ドラゴンは肉、とくに超高級な肉が好き。機嫌が悪い日は、出来栄えにもうるさい','Hint: Dragons want meat — the finest kind. On grumpy days, they’re pickier about quality')}</div><button class="btn red" style="margin-top:12px" onclick="closeOv()">${t('…がんばって直そう','…Time to rebuild')}</button></div>`,false);
+  SFX.roar();
+  burst(ov,innerWidth/2,innerHeight-40,['#ffb020','#ff5a00','#ffd35a','#c02000'],90,{round:true,size:16,v:420,dir:-Math.PI/2,spread:1.6,g:-60,dur:1600});
+}
+function takeout(id){
+  if(S.closed>0||S.closedToday)return;
+  const d=S.dish.find(x=>x.id===id);if(!d)return;const p=takePrice(d);
+  S.dish=S.dish.filter(x=>x.id!==id);S.gold+=p;S.sold+=p;SFX.coin();toast('+'+p+'G');render();
+}
+
+/* ---------- Customers / days ---------- */
+function genCustomers(msgs){
+  const sum=S.rep.elf+S.rep.goblin+S.rep.hobbit;
+  const n=Math.min(7,2+Math.floor(sum/2.5)+Math.floor((S.lv.sign-1)/2));
+  const rs=['elf','goblin','hobbit'];
+  const mood=()=>{const r=Math.random();return r<.25?-1:r<.75?0:1};
+  for(let k=0;k<n;k++){
+    const w=rs.map(r=>1+S.rep[r]);let x=w.reduce((a,b)=>a+b,0)*Math.random(),r='elf';
+    for(let j=0;j<rs.length;j++){x-=w[j];if(x<=0){r=rs[j];break}}
+    const race=RACES[r];
+    S.cust.push({id:S.uid++,r,req:race.reqs[Math.floor(Math.random()*race.reqs.length)],mood:mood(),lab:r==='hobbit'?HOBLAB[Math.floor(Math.random()*HOBLAB.length)]:''});
+    if(r==='hobbit'&&Math.random()<.35){const ls=HOBLAB.filter(l=>l!==S.cust[S.cust.length-1].lab);S.cust.push({id:S.uid++,r,req:race.reqs[Math.floor(Math.random()*race.reqs.length)],mood:mood(),lab:ls[Math.floor(Math.random()*ls.length)]})}
+  }
+  if(S.day>=S.dragonNext){
+    const r=Math.random();S.cust.unshift({id:S.uid++,r:'dragon',mood:r<.3?-1:r<.75?0:1});
+    S.dragonNext=S.day+5+Math.floor(Math.random()*3);
+    msgs.push(t('🐉 ドラゴンが来店している…!','🐉 The Dragon is here…!'));
+  }else if(S.dragonNext-S.day===1)msgs.push(t('🔥 北の山から煙が…明日ドラゴンが来るかも','🔥 Smoke on the northern mountain… the Dragon may come tomorrow'));
+}
+function askSleep(){
+  const left=S.cust.length,up=upkeep();
+  openOv(`<div class="modal"><h3 style="margin:0 0 6px;color:var(--acc)">${t('🌙 閉店して眠る?','🌙 Close up and sleep?')}</h3><div class="muted">${t('体力が全回復して、翌朝に新しいお客さんがやって来るよ','Energy fully recovers, and new customers arrive in the morning')}</div>${up?`<div class="muted">${f(t('今夜の維持費: {0}G','Tonight’s upkeep: {0}G'),up)}</div>`:''}${left?`<div class="dn" style="margin-top:6px">${f(t('まだ{0}人のお客さんが待っている。帰っちゃうけどいい?','{0} customer(s) still waiting. They’ll leave. OK?'),left)}</div>`:''}<div class="opts" style="margin-top:12px"><button class="btn ghost" onclick="closeOv()">${t('やめる','Cancel')}</button><button class="btn" onclick="doSleep()">${t('眠る','Sleep')}</button></div></div>`,false);
+}
+function doSleep(){
+  const up=upkeep(),msgs=[];
+  S.gold=Math.max(0,S.gold-up);S.day++;S.energy=maxE();S.cust=[];S.closedToday=false;
+  msgs.push(f(t('☀️ {0}日目の朝','☀️ Morning of Day {0}'),S.day)+(up?f(t(' (維持費 -{0}G)',' (upkeep -{0}G)'),up):''));
+  if(S.closed>0){S.closed--;S.closedToday=true;msgs.push(t('🔨 今日も修理中。仕込みに専念しよう','🔨 Still under repair. Focus on prep today'));if(S.dragonNext<=S.day)S.dragonNext=S.day+2}
+  else{genCustomers(msgs);msgs.push(f(t('🍽 お客さんが{0}人来ているよ','🍽 {0} customer(s) are waiting'),S.cust.length))}
+  if(S.day%3===0)msgs.push(t('🔨 今日は市場の競りの日!','🔨 Market auction today!'));
+  SFX.morning();
+  const ov=document.getElementById('ov');ov.classList.remove('on');ov.innerHTML='';
+  toast(msgs.filter(Boolean).join('\n'));render();
+}
+function resetAll(){
+  openOv(`<div class="modal"><div style="margin-bottom:12px">${t('セーブデータを消して最初からやり直す?','Delete your save data and start over?')}</div><div class="opts"><button class="btn ghost" onclick="closeOv()">${t('やめる','Cancel')}</button><button class="btn" onclick="fresh()">${t('やり直す','Start over')}</button></div></div>`,false);
+}
+function fresh(){S=S0();cook.sel=[];start();closeOv()}
+
+/* ---------- Market auction ---------- */
+const RIVALS=[{ic:'🧔',n:t('隣町の食堂の主人','Rival Diner Owner'),r:1},{ic:'⚗️',n:t('錬金術師','Alchemist'),r:1.1},{ic:'🎩',n:t('美食家の貴族','Gourmet Noble'),r:1.35},{ic:'🧌',n:t('トロルの料理番','Troll Cook'),r:1.2},{ic:'🧙‍♀️',n:t('森の魔女','Forest Witch'),r:1}];
+const MKT_POOL=[[10,28],[11,24],[12,24],[13,24]];
+function rng(seed){let a=seed>>>0;return()=>{a=(a+0x6D2B79F5)|0;let x=Math.imul(a^a>>>15,1|a);x=(x+Math.imul(x^x>>>7,61|x))^x;return((x^x>>>14)>>>0)/4294967296}}
+const mktDayFor=d=>Math.ceil(d/3)*3;
+const isMkt=()=>S.day%3===0;
+function genMarket(D){
+  const r=rng(D*7919+13),lots=[];
+  for(let k=0;k<3;k++){
+    let x=r()*100,i=10;for(const [id,w] of MKT_POOL){x-=w;if(x<=0){i=id;break}}
+    const v=INGS[i].v,pool=RIVALS.map((o,j)=>j),rv=[];
+    for(let j=0;j<2;j++){const q=pool.splice(Math.floor(r()*pool.length),1)[0];rv.push({k:q,max:Math.round(v*RIVALS[q].r*(.75+r()*.7)/5)*5})}
+    lots.push({i,start:Math.round(v*.5/5)*5,inc:Math.max(5,Math.round(v*.08/5)*5),cur:0,lead:null,st:'open',rv});
+  }
+  return{day:D,lots};
+}
+function ensureMarket(){if(isMkt()&&(!S.mkt||S.mkt.day!==S.day))S.mkt=genMarket(S.day)}
+const mktReady=()=>{ensureMarket();return isMkt()&&S.mkt.lots.some(l=>l.st==='open')};
+function lotStatus(L){
+  if(L.st==='won')return `<span class="up">${f(t('✅ {0}Gで落札!','✅ Won for {0}G!'),L.cur.toLocaleString())}</span>`;
+  if(L.st==='lost'){const R=RIVALS[L.rv[L.lead].k];return `<span class="dn">${f(t('{0} {1}が {2}Gで落札','{0} {1} won it for {2}G'),R.ic,R.n,L.cur.toLocaleString())}</span>`}
+  if(L.lead===null)return f(t('開始価格 {0}G','Starting price {0}G'),L.start.toLocaleString());
+  const R=RIVALS[L.rv[L.lead].k];return f(t('現在 {0}G({1}が先頭)','Now {0}G ({1} leading)'),L.cur.toLocaleString(),R.ic);
+}
+function vMarket(){
+  ensureMarket();
+  const today=isMkt(),D=today?S.day:mktDayFor(S.day),m=today?S.mkt:genMarket(D);
+  const lots=m.lots.map((L,k)=>{const I=INGS[L.i];
+    return `<div class="card"><div class="oc"><div class="item rare" style="padding:6px">${ingSvg(L.i,48)}</div><div style="flex:1"><b>${I.n}</b> <span class="muted">${f(t('目安 {0}G','~{0}G'),I.v)}</span><div class="muted" style="margin:2px 0">${I.d||''}</div>
+    <div style="font-size:12px;margin:4px 0">${t('ライバル: ','Rivals: ')}${L.rv.map(v=>RIVALS[v.k].ic+' '+RIVALS[v.k].n).join(t('、',', '))}</div>
+    <div style="font-size:13px">${today?lotStatus(L):t('📦 出品予定','📦 Coming up')}</div>
+    ${today&&L.st==='open'?`<button class="btn sm" style="margin-top:6px" onclick="openBid(${k})">${t('🔨 競りに参加','🔨 Join the bidding')}</button>`:''}</div></div></div>`}).join('');
+  return `<div class="card"><h3>${t('🔨 市場の競り','🔨 Market Auction')}</h3><div class="muted">${t('3日に1回、町の市場で珍しい食材の競りがある。ライバルより高く入札すれば落札。手に入れた食材は「食材かご」に入るから、下ごしらえして使おう。','Every 3 days, rare ingredients are auctioned at the town market. Outbid your rivals to win. Won ingredients go to your basket — prep them before cooking.')}</div>
+  <div style="margin-top:6px;font-weight:700">${today?t('🎉 今日は競りの日!','🎉 Auction day today!'):f(t('次の競り: {0}日目(あと{1}日)','Next auction: Day {0} ({1} day(s) away)'),D,D-S.day)}</div><div class="muted">${f(t('これまでの落札: {0}回','Lots won so far: {0}'),S.mktWon||0)}</div></div>`+lots;
+}
+let BID=null;
+function openBid(k){ensureMarket();const L=S.mkt.lots[k];if(!L||L.st!=='open')return;BID={k,busy:false};drawBid('')}
+function drawBid(note){
+  const L=S.mkt.lots[BID.k],I=INGS[L.i],next=L.lead===null?L.start:L.cur+L.inc,big=next+2*L.inc,done=L.st!=='open';
+  const rv=L.rv.map((v,j)=>{const R=RIVALS[v.k],out=v.max<next&&L.lead!==j;
+    const h=out?t('…降りた','…dropped out'):L.lead===j?t('⭐ 先頭!','⭐ Leading!'):L.cur/v.max<.6?t('😏 余裕の表情','😏 Looks relaxed'):L.cur/v.max<.85?t('🤔 少し考え込んでいる','🤔 Thinking it over'):t('😰 額に汗…','😰 Sweating…');
+    return `<div class="row" style="margin:4px 0;${out?'opacity:.45':''}"><span>${R.ic} ${R.n}</span><span class="muted">${h}</span></div>`}).join('');
+  const price=L.lead===null?L.start:L.cur,who=L.lead===null?t('まだ誰も入札していない','No bids yet'):L.lead==='me'?t('あなた','You'):RIVALS[L.rv[L.lead].k].ic+' '+RIVALS[L.rv[L.lead].k].n;
+  const btns=done?`<button class="btn" style="width:100%" onclick="BID=null;closeOv()">OK</button>`:
+   `<div class="opts"><button class="btn" ${S.gold<next||BID.busy?'disabled':''} onclick="placeBid(0)">${f(t('入札 {0}G','Bid {0}G'),next.toLocaleString())}</button><button class="btn red" ${S.gold<big||BID.busy?'disabled':''} onclick="placeBid(1)">${f(t('強気に {0}G','Big bid {0}G'),big.toLocaleString())}</button></div>
+    <div class="opts"><button class="btn ghost" ${BID.busy?'disabled':''} onclick="foldBid()">${t('降りる','Drop out')}</button><button class="btn ghost" ${BID.busy?'disabled':''} onclick="BID=null;closeOv()">${t('あとで','Later')}</button></div>`;
+  openOv(`<div class="modal"><div class="item rare" style="display:inline-block;padding:8px">${ingSvg(L.i,72)}</div><div style="font-weight:700;margin-top:4px">${I.n}</div><div class="muted">${f(t('価値の目安 {0}G ・ 所持金 {1}G','Est. value {0}G · You have {1}G'),I.v,Math.round(S.gold).toLocaleString())}</div>
+  <div style="font-size:30px;font-weight:800;color:var(--acc);margin:6px 0">${price.toLocaleString()} G</div><div style="min-height:20px">${who}</div>
+  ${note?`<div style="font-size:13px;margin:4px 0;color:#ffd35a">${note}</div>`:''}
+  <div style="text-align:left;margin:8px 0;padding:6px 8px;background:#120d0a;border-radius:10px">${rv}</div>${btns}</div>`,false);
+}
+function placeBid(big){
+  if(!BID||BID.busy)return;const L=S.mkt.lots[BID.k];if(L.st!=='open')return;
+  const p=(L.lead===null?L.start:L.cur+L.inc)+(big?2*L.inc:0);if(S.gold<p){SFX.err();return}
+  ac();L.cur=p;L.lead='me';BID.busy=true;SFX.bid(2);save();
+  drawBid(f(t('あなたが {0}G で入札!','You bid {0}G!'),p.toLocaleString()));
+  setTimeout(rivalTurn,750);
+}
+function rivalTurn(){
+  if(!BID)return;BID.busy=false;const L=S.mkt.lots[BID.k];
+  const can=L.rv.map((v,j)=>[v,j]).filter(([v])=>v.max>=L.cur+L.inc);
+  if(!can.length){
+    S.gold-=L.cur;L.st='won';S.raw.push({id:S.uid++,i:L.i});S.mktWon=(S.mktWon||0)+1;save();header();
+    SFX.hammer();drawBid(t('🔨 カーン!落札!食材かごに入れたよ','🔨 SOLD! It’s in your basket'));
+    burst(document.getElementById('ov'),innerWidth/2,innerHeight/2-90,['#ffd35a','#fff','#f39bb0'],40,{star:true,size:11,v:190,spread:Math.PI*2,dir:0,g:60,dur:1200});
+    return;
+  }
+  const [v,j]=can[Math.floor(Math.random()*can.length)];
+  L.cur=Math.min(v.max,L.cur+L.inc*(Math.random()<.3?2:1));L.lead=j;save();SFX.bid(5);
+  const R=RIVALS[v.k];drawBid(f(t('{0} {1}が {2}G で入札!','{0} {1} bids {2}G!'),R.ic,R.n,L.cur.toLocaleString()));
+}
+function foldBid(){
+  if(!BID)return;const L=S.mkt.lots[BID.k];
+  if(L.lead===null||L.lead==='me'){let b=0;L.rv.forEach((v,j)=>{if(v.max>L.rv[b].max)b=j});L.lead=b;L.cur=Math.max(L.start,L.cur)}
+  L.st='lost';save();SFX.sad();drawBid(t('今回は見送り。また次の競りで!','You passed this time. Next auction!'));
+}
+
+/* ---------- Royal banquet ---------- */
+const COURSES=[{l:t('前菜','Appetizer'),rs:[11],q:70},{l:t('メイン','Main Course'),rs:[9],q:70},{l:t('デザート','Dessert'),rs:[12,13],q:70}];
+const BQ_E=5;
+function courseRows(){const used=new Set();return COURSES.map(c=>{const d=S.dish.filter(x=>c.rs.includes(x.r)&&x.q>=c.q&&!used.has(x.id)).sort((a,b)=>b.q-a.q)[0];if(d)used.add(d.id);return{...c,d}})}
+const banquetReady=()=>S.royal===1&&courseRows().every(r=>r.d)&&S.energy>=BQ_E;
+function vRoyal(){
+  if(S.royal>=2)return `<div class="card" style="text-align:center"><div>${faceSvg('king',56)}${faceSvg('queen',56)}</div><h3>${t('👑 王室の晩餐会','👑 The Royal Banquet')}</h3><div style="font-size:14px">${f(t('王様と女王様をもてなした(出来栄え {0})。','You hosted the King and Queen (rating {0}).'),S.banquetQ)}</div><button class="btn" style="margin-top:8px" onclick="showEnding(true)">${t('エンディングをもう一度見る','Watch the ending again')}</button></div><div class="card muted">${t('ここから先は自由な時間。レシピ帳のコンプリートや、みんなの評判★5を目指して、食堂を続けてね。','From here on, it’s free time. Complete the recipe book and aim for 5 stars with every guest.')}</div>`;
+  const rows=courseRows(),ok=banquetReady();
+  return `<div class="card"><div style="text-align:center">${faceSvg('king',60)}${faceSvg('queen',60)}</div><h3>${t('👑 王様と女王様の晩餐会','👑 The King and Queen’s Banquet')}</h3><div style="font-size:13px;line-height:1.7">${t('王様と女王様が、この食堂で晩餐を望んでいる。前菜・メイン・デザートの三皿を、どれも「上手」以上の出来栄えで用意しよう。宮廷料理には、市場の競りでしか手に入らない食材が要るよ。','The King and Queen wish to dine at your diner. Prepare three courses — appetizer, main and dessert — each at "Tasty" quality or better. Royal dishes need ingredients sold only at the market auction.')}</div></div>
+  <div class="card"><h3>${t('献立','The Menu')}</h3>${rows.map(r=>`<div style="margin:8px 0"><div class="row"><b>${r.d?'✅':'⬜'} ${r.l}</b><span class="muted">${r.d?RECIPES[r.d.r].n+' ('+r.d.q+')':''}</span></div><div class="muted">${r.rs.map(i=>RECIPES[i].n+(S.book[i]!==undefined?'':t('(未発見)',' (undiscovered)'))).join(t(' か ',' or '))} ・ ${f(t('{0}以上','{0} or better'),grade(r.q))}</div>${r.rs.map(i=>S.book[i]===undefined?`<div class="muted">${t('ヒント: ','Hint: ')}${RECIPES[i].ing.map(x=>INGS[x].rare?INGS[x].n:'？').join(' + ')}</div>`:'').join('')}</div>`).join('')}
+  <div class="row" style="margin:6px 0"><span>${S.energy>=BQ_E?'✅':'⬜'} ${f(t('体力 {0}','Energy {0}'),BQ_E)}</span><span class="muted">${S.energy}</span></div>
+  <div class="muted">${t('最後に三皿の盛り付け(タイミング勝負)があるよ。帯はいつもより狭め。','At the end you plate all three courses (a timing challenge, with a narrower band than usual).')}</div>
+  <button class="btn" style="width:100%;margin-top:8px" ${ok?'':'disabled'} onclick="startBanquet()">${t('🕯 晩餐会をはじめる','🕯 Begin the banquet')}</button></div>`;
+}
+function startBanquet(){
+  if(!banquetReady())return;
+  ac();S.energy-=BQ_E;header();
+  const rows=courseRows();
+  PG={bq:rows,r:{i:0},i:0,n:3,sc:[],t:Math.random()*6,last:performance.now(),half:prepHalf()*.7,done:false};
+  newZone();openOv('',false);drawPG();PG.raf=requestAnimationFrame(loopPG);
+}
+function finishBanquet(){
+  const rows=PG.bq,ps=PG.sc.reduce((a,b)=>a+b,0)/PG.n;PG=null;
+  const dq=rows.reduce((a,r)=>a+r.d.q,0)/rows.length,q=Math.round((ps+dq)/2);
+  const ids=rows.map(r=>r.d.id),vals=rows.reduce((a,r)=>a+r.d.value,0);
+  S.dish=S.dish.filter(d=>!ids.includes(d.id));
+  const pay=Math.round((3000+vals*2)*signMul());S.gold+=pay;S.sold+=pay;S.served+=2;
+  S.royal=2;S.banquetQ=q;S.ending=true;save();
+  const tt=q>=90?t('至高の晩餐','A Supreme Feast'):q>=75?t('見事な晩餐','A Splendid Feast'):q>=55?t('心のこもった晩餐','A Heartfelt Feast'):t('ささやかな晩餐','A Modest Feast');
+  SFX.fanfare();
+  showStory('🕯',f(t('晩餐会 — {0}','The Banquet — {0}'),tt),[
+    f(t('前菜の{0}。女王様がひと口すくって、そっと目を閉じた。「森の香りがするわ」','The appetizer, {0}. The Queen took a spoonful and closed her eyes. "It tastes of the forest."'),RECIPES[rows[0].d.r].n),
+    f(t('メインの{0}。王様はナイフを入れるなり、大きく笑った。「ドラゴンが通うわけだ!」','The main course, {0}. The King laughed the moment he cut into it. "No wonder the Dragon keeps coming!"'),RECIPES[rows[1].d.r].n),
+    f(t('そしてデザートの{0}。ふたりは顔を見合わせて、最後のひとかけらを分けあった。','And for dessert, {0}. The two exchanged a glance and shared the very last bite.'),RECIPES[rows[2].d.r].n)],
+    t('結末へ','To the ending'),()=>showEnding(false),
+    `<div style="margin:8px 0">${f(t('出来栄え {0} ・ 王室からの褒美','Rating {0} · Royal reward'),q)} <b style="color:var(--acc)">+${pay.toLocaleString()}G</b></div>`);
+  burst(document.getElementById('ov'),innerWidth/2,innerHeight/3,['#ffd35a','#fff','#ff9ad5'],60,{star:true,size:12,v:220,spread:Math.PI*2,dir:0,g:80,dur:1600});
+}
+function resultText(){
+  return f(t('「小さな食堂と火吹きのお客さま」エンディング到達!\n{0}日目 / 総売上 {1}G / もてなしたお客さん {2}人 / ドラゴンの炎 {3}回\n#小さな食堂','Reached the ending of "The Little Diner & the Fire-Breathing Guest"!\nDay {0} / Total sales {1}G / Guests served {2} / Dragon fires {3}\n#TheLittleDiner'),S.day,Math.round(S.sold).toLocaleString(),S.served,S.fires);
+}
+function copyResult(){try{navigator.clipboard.writeText(resultText()).then(()=>toast(t('コピーしたよ','Copied!'))).catch(()=>toast(t('コピーできなかった…','Could not copy…')))}catch(e){toast(t('コピーできなかった…','Could not copy…'))}}
+function showEnding(replay){
+  SFX.fanfare();
+  const found=RECIPES.filter((r,i)=>i!==MAK&&S.book[i]!==undefined).length;
+  const rows=[[t('かかった日数','Days taken'),f(t('{0}日','{0}'),S.day)],[t('総売上','Total sales'),Math.round(S.sold).toLocaleString()+' G'],[t('もてなしたお客さん','Guests served'),f(t('{0}人','{0}'),S.served)],[t('レシピ帳','Recipe book'),found+' / '+(RECIPES.length-1)],[t('ドラゴンを満足させた','Dragons satisfied'),f(t('{0}回','{0}'),S.dragonFed)],[t('ドラゴンの炎','Dragon fires'),f(t('{0}回','{0}'),S.fires)],[t('晩餐会の出来栄え','Banquet rating'),S.banquetQ]];
+  const stats=`<div style="margin:10px 0;text-align:left;font-size:13px">${rows.map(r=>`<div class="row" style="padding:3px 0;border-bottom:1px solid var(--line)"><span class="muted">${r[0]}</span><span>${r[1]}</span></div>`).join('')}</div><button class="btn ghost" style="width:100%" onclick="copyResult()">${t('📋 結果をコピー(SNS用)','📋 Copy result (for social media)')}</button>`;
+  showStory('👑',t('エンディング — ごちそうさまでした','Ending — Thank You for the Meal'),[
+    t('晩餐会のあと、王様は食堂の扉に小さな金のプレートを掛けていった。「王室御用達 — 森のはずれの小さな食堂」','After the banquet, the King hung a small golden plate on the diner’s door: "By Royal Appointment — The Little Diner at the Forest’s Edge."'),
+    t('窓の外では、ドラゴンが鼻先を寄せて、うらやましそうに中をのぞいていた。……今度、あの子にもとびきりの一皿をつくってあげよう。','Outside the window, the Dragon pressed its snout to the glass, peering in with envy. …Next time, you’ll make it something extra special, too.'),
+    t('料理は、つくる人と食べる人の気持ちがつながって、はじめておいしくなる。あなたの小さな食堂は、そのことをみんなに思い出させてくれた。','Food tastes best when the hearts of the cook and the diner meet. Your little diner reminded everyone of that.'),
+    replay?'':t('ここから先は自由な時間。レシピ帳のコンプリートや、みんなの★5を目指して、気がすむまで食堂を続けてね。','From here on, it’s free time. Complete the recipe book, chase 5 stars with every guest, and keep the diner going as long as you like.')].filter(Boolean),
+    replay?t('閉じる','Close'):t('食堂を続ける','Keep the diner open'),()=>{if(!replay)setTab('royal')},stats);
+  burst(document.getElementById('ov'),innerWidth/2,innerHeight/3,['#ffd35a','#fff','#ff9ad5','#86d28f','#7ab8ff'],80,{star:true,size:12,v:240,spread:Math.PI*2,dir:0,g:90,dur:1800});
+}
+
+/* ---------- Book ---------- */
+function vBook(){
+  const found=RECIPES.filter((r,i)=>i!==MAK&&S.book[i]!==undefined).length;
+  const grid=RECIPES.map((R,i)=>{
+    const q=S.book[i],ok=q!==undefined;
+    if(ok)return `<div class="item">${dishSvg(i,44)}<div style="font-size:11px">${R.n}</div><small>${R.ing?R.ing.map(x=>INGS[x].n).join('+'):t('なんでも','anything')}</small><small>${R.tags.map(x=>TAG[x]).join('・')}</small>${i!==MAK?`<small>${f(t('最高 {0}','Best: {0}'),q)}</small>`:''}</div>`;
+    return `<div class="item" style="opacity:.6"><div style="font-size:30px;line-height:44px">❔</div><div style="font-size:11px">？？？</div><small>${i===MAK?t('失敗するとできる','From failed combos'):f(t('材料{0}つ','{0} ingredients'),R.ing.length)}</small><small>${R.tags.map(x=>TAG[x]).join('・')}</small></div>`}).join('');
+  return `<div class="card"><h3>${f(t('📖 レシピ帳 {0} / {1}','📖 Recipe Book {0} / {1}'),found,RECIPES.length-1)}</h3><div class="muted" style="margin-bottom:8px">${t('まだ知らないレシピも、味の特徴だけはわかるよ','Even unknown recipes show their flavor tags')}</div><div class="grid">${grid}</div>${found===RECIPES.length-1?`<div style="margin-top:8px;color:var(--acc)">${t('🎊 レシピ帳コンプリート!','🎊 Recipe book complete!')}</div>`:''}</div>
+  <div class="card"><h3>${t('👥 お客さん帳','👥 Guest Guide')}</h3>${['elf','goblin','hobbit','dragon'].map(r=>`<div class="oc" style="margin:8px 0">${faceSvg(r,40)}<div><b>${RACES[r].n}</b> ${stars(S.rep[r])}<div class="muted">${RACES[r].note}</div></div></div>`).join('')}</div>
+  <div class="card"><h3>${t('🧺 食材の産地','🧺 Where Ingredients Grow')}</h3>${LOCS.map(l=>`<div style="margin:4px 0"><b>${l.n}</b> <span class="muted">${l.items.map(x=>INGS[x[0]].n).join(t('、',', '))}</span></div>`).join('')}<div style="margin:4px 0"><b>${t('市場の競り','Market Auction')}</b> <span class="muted">${MKT_POOL.map(x=>INGS[x[0]].n).join(t('、',', '))}</span></div></div>`;
+}
+
+/* ---------- Shop ---------- */
+function vShop(){
+  return UPS.map(u=>{const lv=S.lv[u[0]],mx=u[4],c=lv<mx?UPC[lv-1]:0;
+    return `<div class="card"><div class="row"><div><h3>${u[1]} ${u[2]} Lv${lv}</h3><div class="muted">${u[3]}</div></div>${c?`<button class="btn sm" ${S.gold<c?'disabled':''} onclick="buyUp('${u[0]}')">${c.toLocaleString()}G</button>`:'<span class="pill">MAX</span>'}</div></div>`}).join('')
+   +`<div class="card"><div class="muted">${f(t('もてなしたお客さん: {0}人 ・ ドラゴンの炎: {1}回 ・ ドラゴンを満足させた: {2}回','Customers served: {0} · Dragon fires: {1} · Dragons satisfied: {2}'),S.served,S.fires,S.dragonFed)}</div></div>`;
+}
+function buyUp(k){const u=UPS.find(x=>x[0]===k),lv=S.lv[k];if(lv>=u[4])return;const c=UPC[lv-1];if(S.gold<c)return;S.gold-=c;S.lv[k]++;if(k==='bag')S.energy+=5;SFX.buy();toast(t('強化した!','Upgraded!'));render()}
+
+/* ---------- Story ---------- */
+let STORY_CB=null;
+function showStory(ic,title,paras,btn,cb,extra){
+  STORY_CB=cb||null;
+  openOv(`<div class="modal"><div style="font-size:44px;line-height:1.2">${ic}</div><h3 style="margin:6px 0 8px;color:var(--acc)">${title}</h3>${paras.map(p=>`<p style="text-align:left;font-size:14px;line-height:1.75;margin:8px 0">${p}</p>`).join('')}${extra||''}<button class="btn" style="margin-top:10px;width:100%" onclick="storyClose()">${btn||'OK'}</button></div>`,false);
+}
+function storyClose(){const cb=STORY_CB;STORY_CB=null;closeOv();if(cb)cb()}
+function maybeStory(){
+  if(PG||document.getElementById('ov').classList.contains('on'))return;
+  if(!S.intro){S.intro=true;save();
+    showStory('🍲',t('森のはずれの小さな食堂','A Little Diner at the Forest’s Edge'),[t('森のはずれに、小さな食堂を開いた。','You have opened a little diner at the edge of the forest.'),t('やって来るのは、エルフにゴブリン、ホビットたち。好みも機嫌もばらばらだ。','Elves, goblins and hobbits come to eat — each with their own tastes and moods.'),t('そして時々、北の山からドラゴンが降りてくるという。まずい料理を出したら……どうなるかは、言うまでもない。','And sometimes, they say, a Dragon comes down from the northern mountain. Serve it something poor and… well.'),t('まずは🧺仕入れ → 🔪下ごしらえ → 🍳調理 → 🍽営業 の順にやってみよう。','Start with 🧺 Gather → 🔪 Prep → 🍳 Cook → 🍽 Serve.')],t('開店!','Open the doors!'));return}
+  if(!S.royal&&S.rep.elf>=4&&S.rep.goblin>=4&&S.rep.hobbit>=4&&S.dragonFed>=1){S.royal=1;S.royalNew=true;S.kingTease=true}
+  if(S.royalNew){S.royalNew=false;save();SFX.fanfare();
+    showStory('💌',t('王宮からの手紙','A Letter from the Palace'),[t('「森のはずれに、ドラゴンさえうならせる食堂があるらしい」——その噂が、とうとう王宮に届いた。','"They say there is a diner at the forest’s edge that even a Dragon admires." The rumor has finally reached the palace.'),t('ある朝、金の封蝋の手紙が届いた。『王と女王が、そなたの食堂での晩餐を望んでおられる。前菜・メイン・デザートの三皿を用意せよ』','One morning, a letter sealed in gold arrives: "The King and Queen wish to dine at your establishment. Prepare three courses: appetizer, main and dessert."'),t('宮廷料理には、市場の競りでしか手に入らない珍しい食材が必要になる。詳しくは「👑晩餐会」タブへ。','Royal dishes need rare ingredients sold only at the market auction. See the "👑 Banquet" tab for details.')],t('晩餐会へ','To the Banquet'),()=>setTab('royal'));}
+}
+
+/* ---------- Start ---------- */
+function start(){if(!S.started){S.started=true;const m=[];genCustomers(m)}}
+start();footer();render();
+</script>
+</body>
+</html>
