@@ -12,8 +12,8 @@ A cozy fantasy cooking game: run a little diner at the forest's edge and feed el
 ## 遊び方 / How to Play
 
 1. 🧺 **仕入れ / Gather** — 森や畑をタップして食材を集める。お金がたまると川・狩り場・月の牧場へ。
-2. 🔪 **下ごしらえ / Prep** — 火加減の緑の帯で「ストップ」を3回。真ん中に近いほど上手に仕上がる。
-3. 🍳 **調理 / Cook** — 食材2〜3個の組み合わせでレシピが決まる。知らない組み合わせで新レシピ発見!失敗すると「謎のまかない」に。
+2. 🔪 **下ごしらえ / Prep** — 火加減の赤い帯で「ストップ」を3回。真ん中に近いほど上手に仕上がる。
+3. 🍳 **調理 / Cook** — 食材2〜3個の組み合わせでレシピが決まる。知らない組み合わせで新レシピ発見!知っている料理に食材をひとつ足すと「具だくさん」に。失敗すると「謎のまかない」(食べると体力回復)。
 4. 🍽 **営業 / Serve** — お客さんの好み・地雷・機嫌を見て料理を出す。喜ばれるほど評判(★)が上がる。
 5. 🔨 **競り / Auction** — 3日に1回、町の市場で珍しい食材の競り。ライバルより高く入札すれば落札。
 6. 🌙 **閉店して眠る / Sleep** — 体力が回復し、翌朝に新しいお客さんが来る。
@@ -30,6 +30,8 @@ When smoke rises from the northern mountain, the Dragon visits the next day. Ser
 
 ## バージョン / Version
 
+- **v0.3** — 見習いの弟子(毎朝食材を集める)、新しいお客さん(魔法使い・狼男・トロル)、3つ合わせのレシピ6種と「具だくさん」ルール、まかないの回復+10、火加減の帯を赤に、採集場所の描き込み、ファビコン。
+  Apprentice helper, 3 new guests (Wizard, Werewolf, Troll), 6 new 3-ingredient recipes and "Loaded" dishes, staff meal +10 energy, red-hot prep band, more detailed scenes, new favicon.
 - **v0.2** — 採集場所の絵を描き込み、市場の競り、新食材3種(黄金トリュフ・妖精の蜜・不死鳥の卵)、宮廷レシピ3種、王様と女王様の晩餐会とエンディングを追加。
   Detailed gathering scenes, market auctions, 3 new ingredients, 3 royal recipes, the royal banquet and ending.
 - **v0.1** — 試作版。種族3つ+ドラゴン、料理10種、レシピ帳、強化6種。
