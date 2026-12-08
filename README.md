@@ -20,8 +20,8 @@ A cozy fantasy cooking game: run a little diner at the forest's edge and feed el
 
 ### 王様と女王様の晩餐会 / The Royal Banquet
 
-エルフ・ゴブリン・ホビットの評判を★4にして、ドラゴンを満足させると、王宮から手紙が届きます。競りで手に入れた食材で宮廷料理を作り、前菜・メイン・デザートの三皿でもてなしましょう。
-Earn 4 stars with elves, goblins and hobbits and satisfy the Dragon, and a letter arrives from the palace. Cook royal dishes with auction-only ingredients and serve a three-course banquet.
+エルフ・ゴブリン・ホビットの評判を★4にして、ドラゴンを満足させると、王宮から手紙が届きます。(進み具合は「王宮への道」で確認できます)競りで手に入れた食材で宮廷料理を作り、前菜・メイン・デザートの三皿でもてなしましょう。晩餐会のあとには、ご褒美の採集場所と、新しいお客さんが…。
+Earn 4 stars with elves, goblins and hobbits and satisfy the Dragon, and a letter arrives from the palace (track your progress in "The Road to the Palace"). Cook royal dishes with auction-only ingredients and serve a three-course banquet.
 
 ### ドラゴンにご注意 / Beware the Dragon
 
@@ -30,6 +30,8 @@ When smoke rises from the northern mountain, the Dragon visits the next day. Ser
 
 ## バージョン / Version
 
+- **v0.4** — 「王宮への道」チェックリスト、晩餐会のご褒美「王家の秘密の菜園」、新しい特別客「美食家の魔王」、評判の★表示を正確に。
+  Road-to-the-Palace checklist, the Royal Secret Garden reward, a new special guest (the Gourmet Demon Lord), accurate star display.
 - **v0.3** — 見習いの弟子(毎朝食材を集める)、新しいお客さん(魔法使い・狼男・トロル)、3つ合わせのレシピ6種と「具だくさん」ルール、まかないの回復+10、火加減の帯を赤に、採集場所の描き込み、ファビコン。
   Apprentice helper, 3 new guests (Wizard, Werewolf, Troll), 6 new 3-ingredient recipes and "Loaded" dishes, staff meal +10 energy, red-hot prep band, more detailed scenes, new favicon.
 - **v0.2** — 採集場所の絵を描き込み、市場の競り、新食材3種(黄金トリュフ・妖精の蜜・不死鳥の卵)、宮廷レシピ3種、王様と女王様の晩餐会とエンディングを追加。
